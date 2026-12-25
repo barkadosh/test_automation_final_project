@@ -1,6 +1,8 @@
 name: Tests
 
 on:
+  push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -17,7 +19,10 @@ jobs:
     timeout-minutes: 20
     env:
       AUT_HEADLESS: "yes"
-      AUT_DBPASSWORD: ci-only
+      # Repository secrets: Settings > Secrets and variables > Actions
+      AUT_USERNAME: ${{ secrets.GRAFANA_USERNAME }}
+      AUT_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+      AUT_DBPASSWORD: ${{ secrets.DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -35,6 +40,12 @@ jobs:
       - name: Allure 3 report
         if: always()
         run: npm run report:generate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-web-api-db
+          path: allure-output
+          retention-days: 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -73,10 +84,16 @@ jobs:
           script: |
             appium --port 4730 --base-path /wd/hub --log appium.log --log-no-colors > /dev/null 2>&1 &
             timeout 60 sh -c 'until curl -sf http://localhost:4730/wd/hub/status; do sleep 1; done'
-            pytest test_cases/test_mobile.py --alluredir=allure-output
+            pytest test_cases/test_mobile.py test_cases/test_demo_app.py --alluredir=allure-output
       - name: Allure 3 report
         if: always()
         run: npm run report:generate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-android
+          path: allure-output
+          retention-days: 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -84,3 +101,78 @@ jobs:
           path: |
             allure-report-3
             appium.log
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      AUT_MOBILE_DEVICE: ios
+      AUT_IOS_SIMULATOR: iPhone 17
+      AUT_IOS_VERSION: "26.5"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: pip install -r requirements.txt
+      - run: npm ci
+      - run: npm install -g appium@4 && appium driver install xcuitest
+      - name: Run the demo app tests on an iPhone simulator
+        run: |
+          appium --port 4730 --base-path /wd/hub --log appium.log --log-no-colors > /dev/null 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:4730/wd/hub/status && break; sleep 1; done
+          pytest test_cases/test_demo_app.py --alluredir=allure-output
+      - name: Allure 3 report
+        if: always()
+        run: npm run report:generate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-ios
+          path: allure-output
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: allure-ios
+          path: |
+            allure-report-3
+            appium.log
+
+  # One report of all the platforms, at https://barkadosh.github.io/test_automation_final_project/
+  # Needs Settings > Pages > Source: GitHub Actions
+  report:
+    needs: [web-api-db, android, ios]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: allure-output
+          merge-multiple: true
+      - run: npm run report:generate
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report-3
+      - id: deployment
+        uses: actions/deploy-pages@v5

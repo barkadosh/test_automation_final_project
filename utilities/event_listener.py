@@ -1,5 +1,7 @@
 from selenium.webdriver.support.events import AbstractEventListener
 
+from utilities.hide_passwords import HIDDEN, hide_login
+
 
 ###################################################################################
 # Events listeners - events descriptions for the console while running test cases #
@@ -33,13 +35,15 @@ class EventListener(AbstractEventListener):
 
     def before_change_value_of(self, element, driver):
         if element.tag_name == "input":
-            print("Before Change Value ", element.get_attribute("value"))
+            is_password = element.get_attribute("type") == "password"
+            print("Before Change Value ", HIDDEN if is_password else hide_login(element.get_attribute("value")))
         else:
             print("Before Change Value ", element.text)
 
     def after_change_value_of(self, element, driver):
         if element.tag_name == "input":
-            print("After Change Value ", element.get_attribute("value"))
+            is_password = element.get_attribute("type") == "password"
+            print("After Change Value ", HIDDEN if is_password else hide_login(element.get_attribute("value")))
         else:
             print("After Change Value ", element.text)
 

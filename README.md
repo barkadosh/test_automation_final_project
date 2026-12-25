@@ -43,20 +43,31 @@ This project covers:
 # Applications that were tested on this project: 
 * [Grafana](https://grafana.com/) - Web based.
 * [ukMortgageCalc](https://github.com/barkadosh/test_automation_final_project/blob/master/Apps/APKs/ukMortgageCalc.apk) - Mobile apk.
+* [WebdriverIO demo app](https://github.com/webdriverio/native-demo-app) - Mobile app for Android and iOS.
 * [ToDo List](https://github.com/barkadosh/test_automation_final_project/blob/master/Apps/TodoList-Setup.exe) - Electron app.
 * Windows Calculator - Desktop app.
 
 # Project structure
 ```
-PageObject/          Page objects, with the workflows (steps) of each platform next to them
+PageObject/          One module for every page
+  base_page.py       All the shared actions, one class for each kind: UiActions, MobileActions, APIActions,
+                     DBActions and Verifications
   Android/  iOS/  Web/  Electron/  Desktop/  API/  DB/
-basepage/            Actions and verifications that all the platforms share
+  DemoApp/           Mobile app with the same pages for Android and iOS, an ...ElementsIOS class holds the differences
 utilities/
-  manage_pages/      Creates the page objects: web, mobile, electron, desktop, api, db
+  manage_pages/      Creates the page objects: web, mobile, demo_app, electron, desktop
 test_cases/          The tests and their fixtures
 configuration/       data.xml and the SQL of the test database
 ddt/                 Test data
 ```
+
+Every page module has the same three classes, for example `PageObject/Web/login_page.py`:
+
+| Class | Holds |
+|---|---|
+| `LoginConstants` | Fixed values: texts, names, sizes, waits |
+| `LoginElements` | The locators, and the functions that find the web elements. For an API these are the endpoints, for a database the table and columns |
+| `LoginFlows` | The steps that the tests call |
 
 # Getting started
 You need Python 3.15, Docker, and Node.js 22.18+ (for Allure and Appium).
@@ -67,12 +78,15 @@ npm install
 docker compose up -d --wait
 ```
 
-Copy `.env.example` to `.env` and set `AUT_DBPASSWORD=local-only` (the password of the Docker database). Then:
+Before `docker compose`, copy `.env.example` to `.env` and choose the user and passwords in it, Docker creates Grafana and
+MySQL with them. After changing them run `docker compose down -v` and start again. Then:
 
 ```bash
-pytest test_cases/test_api.py test_cases/test_web_db.py test_cases/test_web.py --alluredir=allure-output
-npm run report
+pytest test_cases/test_api.py test_cases/test_web_db.py test_cases/test_web.py
 ```
+
+The Allure report opens in the browser at the end of every run and shows that run. `AUT_OPEN_REPORT=no` turns it off.
+To collect several runs in one report, add `--alluredir=allure-output`.
 
 The web tests expect a fresh Grafana: `docker compose down -v` resets it.
 
@@ -86,17 +100,23 @@ Passwords and API keys belong only there. The visual test is skipped when `AUT_A
 |---|---|
 | `test_api.py`, `test_web.py` | Grafana 13.4.1 (Docker) |
 | `test_web_db.py` | Grafana and MySQL (Docker) |
-| `test_mobile.py` on Android | `npm install -g appium`, `appium driver install uiautomator2`, `appium --port 4730 --base-path /wd/hub` |
-| `test_mobile.py` on iOS | The same with the `xcuitest` driver, on a Mac with Xcode, and an iOS build of the app |
+| `test_mobile.py`, `test_demo_app.py` on Android | `npm install -g appium`, `appium driver install uiautomator2`, `appium --port 4730 --base-path /wd/hub` |
+| `test_demo_app.py` on iOS | The same with the `xcuitest` driver, on a Mac with Xcode |
+| `test_mobile.py` on iOS | The same, and an iOS build of the mortgage app |
 | `test_electron.py` | Windows, the installed app and [electrondriver 9.1.1](https://github.com/electron/electron/releases/tag/v9.1.1) (`chromedriver-v9.1.1-win32-x64.zip`) |
 | `test_desktop.py` | Windows, WinAppDriver, `appium driver install windows`, `appium` |
 
 **Android emulator:** create a virtual device in Android Studio and set `AUT_ANDROID_EMULATOR` to its name
 (`emulator -list-avds`). Appium starts it and installs the app. Leave it empty to use a real phone.
 
-**iOS simulator:** set `AUT_MOBILE_DEVICE=ios`, `AUT_IOS_SIMULATOR` (for example `iPhone 16`), `AUT_IOS_APP`, and
+**iOS simulator:** set `AUT_MOBILE_DEVICE=ios`, `AUT_IOS_SIMULATOR` (for example `iPhone 17`), and
 `AUT_APPIUM_SERVER` if the Mac is another machine.
 
 # CI
-[GitHub Actions](.github/workflows/tests.yml) runs the API, DB, web and Android emulator tests on every pull request,
-and attaches the Allure report to the run. The Jenkins setup is described in [WIKI](WIKI).
+[GitHub Actions](.github/workflows/tests.yml) runs the API, DB, web, Android emulator and iOS simulator tests on every push to `master`
+and every pull request, and attaches the Allure reports to the run. From `master` it also publishes one report of all the
+platforms to [GitHub Pages](https://barkadosh.github.io/test_automation_final_project/)
+(set Settings > Pages > Source to "GitHub Actions" once).
+
+The pipeline needs these secrets, in Settings > Secrets and variables > Actions: `GRAFANA_USERNAME`, `GRAFANA_PASSWORD`
+and `DB_PASSWORD`. They can have any value, the pipeline creates a new Grafana and MySQL with them on every run. The Jenkins setup is described in [WIKI](WIKI).

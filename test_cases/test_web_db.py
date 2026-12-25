@@ -1,8 +1,8 @@
 import allure
 
 import pytest
-from PageObject.DB.db_flows import DBFlows
-from PageObject.Web.web_flows import WebFlows
+from PageObject.DB.db_page import DBFlows
+from PageObject.Web.main_page import MainConstants, MainFlows
 
 
 # Run command: python -m pytest test_web_db.py -s -v --alluredir=allure-output
@@ -13,4 +13,4 @@ class TestWebDB:
     @allure.description('This test verify login using elements taking from DB')
     def test_verify_login_db(self):
         DBFlows.login_grafana_via_db()
-        WebFlows.verify_grafana_title("Welcome to Grafana.")
+        MainFlows.verify_grafana_title(MainConstants.TITLE)

@@ -1,22 +1,31 @@
 import csv
+import json
 import os
+import subprocess
 import time
+import webbrowser
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
 import allure
 from dotenv import load_dotenv
-from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException, WebDriverException
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
 
 import test_cases.conftest as conf
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+ALLURE_RESULTS = PROJECT_ROOT / 'allure-output'
+ALLURE_REPORT = PROJECT_ROOT / 'allure-report-3' / 'index.html'
 CONFIG_FILE = PROJECT_ROOT / 'configuration' / 'data.xml'
 
 load_dotenv(PROJECT_ROOT / '.env')
+
+# The API requests and responses since the last verification, see save_api_call
+api_calls = []
 
 
 ###########################################
@@ -44,6 +53,18 @@ def get_data(node_name):
 ###########################################
 def get_path(node_name):
     return PROJECT_ROOT / get_data(node_name)
+
+
+###########################################
+# Function Name: get_app
+# Function Description: This function reads the location of a mobile app from the configuration. Appium downloads the
+# app when it is a link, otherwise it is a path like in get_path
+# Function Parameters: String - the node name
+# Function Return: String - link or absolute path
+###########################################
+def get_app(node_name):
+    app = get_data(node_name)
+    return app if app.startswith('https://') else str(PROJECT_ROOT / app)
 
 
 ###########################################
@@ -166,10 +187,89 @@ def get_current_hour():
 ###########################################
 # Function Name: save_screenshot()
 # Function Description: This function save screenshots to allure report at the end of some of the test cases
+# Function Parameters: String - the name of the screenshot in the report. Without it, it is the name of the file
 ###########################################
-def save_screenshot():
+def save_screenshot(name=None):
     folder = get_path('ScreenshotPath')
     folder.mkdir(parents=True, exist_ok=True)
     image = str(folder / f'screen_{get_time_stamp()}.png')
     conf.driver.get_screenshot_as_file(image)
-    allure.attach.file(image, attachment_type=allure.attachment_type.PNG)
+    allure.attach.file(image, name=name, attachment_type=allure.attachment_type.PNG)
+
+
+###########################################
+# Function Name: save_api_call()
+# Function Description: This function keeps a request and its response for the next verification step.
+# The user and the password are in the headers, that are not saved
+# Function Parameters: Response - the response of the requests library
+###########################################
+def save_api_call(response):
+    request = response.request
+    payload = request.body.decode() if isinstance(request.body, bytes) else request.body
+    api_calls.append((f'{request.method} {request.url}\n\n{pretty_json(payload)}'.strip(),
+                      f'{response.status_code} {response.reason}\n\n{pretty_json(response.text)}'.strip()))
+
+
+###########################################
+# Function Name: pretty_json()
+# Function Description: This function makes a json text easy to read, any other text stays the same
+###########################################
+def pretty_json(text):
+    try:
+        return json.dumps(json.loads(text), indent=2, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return text or ''
+
+
+###########################################
+# Function Name: save_evidence()
+# Function Description: This function adds to the allure report what the test saw: a screenshot of the app, and
+# the API requests and responses since the last verification
+###########################################
+def save_evidence(name):
+    for request, response in api_calls:
+        allure.attach(request, name='Request', attachment_type=allure.attachment_type.TEXT)
+        allure.attach(response, name='Response', attachment_type=allure.attachment_type.TEXT)
+    api_calls.clear()
+    if conf.driver is not None:
+        try:
+            save_screenshot(name)
+        except WebDriverException as e:  # A screenshot problem must not change the result of the test
+            print(f'Could not take a screenshot: {e}')
+
+
+###########################################
+# Function Name: verification_evidence()
+# Function Description: This function adds the evidence to a verification step, when it passes and when it fails.
+# Usage: with verification_evidence(): and the verification inside. Other errors, that are not a failed verification,
+# get their evidence in pytest_exception_interact
+###########################################
+@contextmanager
+def verification_evidence():
+    try:
+        yield
+    except AssertionError as e:
+        save_evidence('Verification screenshot')
+        e.evidence_saved = True
+        raise
+    save_evidence('Verification screenshot')
+
+
+###########################################
+# Function Name: open_allure_report()
+# Function Description: This function builds the Allure 3 report and opens it in the browser. A problem with the report
+# is only printed, it must not change the result of the tests
+# Function Parameters: String - the folder of the allure results
+###########################################
+def open_allure_report(results):
+    allure_command = PROJECT_ROOT / 'node_modules' / '.bin' / ('allure.cmd' if os.name == 'nt' else 'allure')
+    if not allure_command.exists():
+        print('\nThe allure report was not built, run "npm install" in the project folder first')
+        return
+    build = subprocess.run([str(allure_command), 'generate', '--clean', str(Path(results).resolve())], cwd=PROJECT_ROOT,
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if build.returncode != 0:
+        print(f'\nThe allure report was not built: {build.stdout}{build.stderr}')
+        return
+    print(f'\nAllure report: {ALLURE_REPORT}')
+    webbrowser.open(ALLURE_REPORT.as_uri())

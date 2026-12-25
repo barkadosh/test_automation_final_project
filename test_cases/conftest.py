@@ -1,18 +1,22 @@
 import os
 
+import allure_commons
 import pytest
 from appium import webdriver as appium_webdriver
 from appium.options.android import UiAutomator2Options
 from appium.options.ios import XCUITestOptions
 from appium.options.windows import WindowsOptions
+from appium.webdriver.client_config import AppiumClientConfig
 from applitools.selenium import Eyes
 from selenium import webdriver
-from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.support.event_firing_webdriver import EventFiringWebDriver
 
-from utilities.common_ops import get_data, get_path, save_screenshot
+from utilities.common_ops import (ALLURE_RESULTS, api_calls, get_app, get_data, get_path, open_allure_report,
+                                  save_evidence)
 from utilities.event_listener import EventListener
+from utilities.hide_passwords import HidePasswords
+from utilities.manage_pages.demo_app import init_demo_app_pages
 from utilities.manage_pages.desktop import init_desktop_pages
 from utilities.manage_pages.electron import init_electron_pages
 from utilities.manage_pages.mobile import init_mobile_pages
@@ -21,6 +25,30 @@ from utilities.manage_pages.web import init_web_pages
 driver = None
 mobile_size = None
 db_connector = None
+
+
+###########################################
+# Function Name: pytest_configure
+# Function Description: Every run saves its allure results, also from the green arrow of PyCharm. Without --alluredir
+# the results of the previous run are deleted, so the report shows only the last run. The passwords are hidden
+###########################################
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config):
+    if not config.option.allure_report_dir and not config.option.collectonly:
+        config.option.allure_report_dir = str(ALLURE_RESULTS)
+        config.option.clean_alluredir = True
+    allure_commons.plugin_manager.register(HidePasswords(), 'hide_passwords')
+
+
+###########################################
+# Function Name: pytest_unconfigure
+# Function Description: This function opens the allure report at the end of the run (Open_Report in data.xml).
+# Not in the pipeline (CI), it builds the report in a step of its own
+###########################################
+@pytest.hookimpl(trylast=True)
+def pytest_unconfigure(config):
+    if getattr(config, 'tests_ran', False) and get_data('Open_Report').lower() == 'yes' and not os.getenv('CI'):
+        open_allure_report(config.option.allure_report_dir)
 
 
 ###########################################
@@ -85,9 +113,29 @@ def init_mobile_driver(request):
     request.cls.mobile_size = globals()['mobile_size']
     init_mobile_pages()
     if get_data('Mobile_Device').lower() == 'android':
-        # Imported here because the flows import this module
-        from PageObject.Android.mobile_flows import MobileFlows
-        MobileFlows.close_startup_messages()
+        # Imported here because the page imports this module
+        from PageObject.Android.calculator_page import CalculatorFlows
+        CalculatorFlows.close_startup_messages()
+    yield
+    driver.quit()
+    globals()['driver'] = None
+
+
+###########################################
+# Function Name: init_demo_app_driver
+# Function Description: This function initiate the mobile driver for the tests cases in test_demo_app.py module
+###########################################
+@pytest.fixture(scope="class")
+def init_demo_app_driver(request):
+    edriver = get_demo_app_driver()
+    globals()['driver'] = EventFiringWebDriver(edriver, EventListener())
+    driver = globals()['driver']
+    driver.implicitly_wait(int(get_data('WaitTime')))
+    request.cls.driver = driver
+    init_demo_app_pages()
+    # Imported here because the page imports this module
+    from PageObject.DemoApp.main_page import DemoMainFlows
+    DemoMainFlows.wait_until_open()
     yield
     driver.quit()
     globals()['driver'] = None
@@ -141,6 +189,12 @@ def init_db_connector(request):
         user=get_data('DBUser'),
         password=get_data('DBPassword')
     )
+    # The user that can log in to Grafana, its password is not saved in usersDB.sql
+    cursor = db_connector.cursor()
+    cursor.execute("UPDATE UsersFinalProjectAut SET name = %s, password = %s WHERE comment = 'correct'",
+                   (get_data('Username'), get_data('Password')))
+    db_connector.commit()
+    cursor.close()
     globals()['db_connector'] = db_connector
     request.cls.db_connector = db_connector
     yield
@@ -172,6 +226,20 @@ def get_mobile_driver():
         return get_android()
     if device == 'ios':
         return get_ios()
+    raise ValueError(f'Unrecognized mobile OS: {device}')
+
+
+###########################################
+# Function Name: get_demo_app_driver
+# Function Description: This function call the mobile driver based on the device type, with the demo app,
+# and return it to the init_demo_app_driver function
+###########################################
+def get_demo_app_driver():
+    device = get_data('Mobile_Device').lower()
+    if device == 'android':
+        return get_android('Demo_Android_App', 'Demo_App_Package', 'Demo_App_Activity')
+    if device == 'ios':
+        return get_ios('Demo_IOS_App', 'Demo_Bundle_ID')
     raise ValueError(f'Unrecognized mobile OS: {device}')
 
 
@@ -253,9 +321,10 @@ def get_edge():
 ###########################################
 # Function Name: get_android
 # Function Description: This function get the Android driver and return it to the get_mobile_driver function.
-# With Android_Emulator set, Appium starts that emulator, otherwise it uses the phone with the given udid
+# With Android_Emulator set, Appium starts that emulator, otherwise it uses the phone with the given udid.
+# Function Parameters: the configuration nodes of the app
 ###########################################
-def get_android():
+def get_android(app='Android_App', package='App_Package', activity='App_Activity'):
     options = UiAutomator2Options()
     emulator = get_data('Android_Emulator')
     if emulator:
@@ -264,9 +333,9 @@ def get_android():
         options.avd_ready_timeout = 180000
     elif get_data('Udid_Android'):
         options.udid = get_data('Udid_Android')
-    options.app = str(get_path('Android_App'))
-    options.app_package = get_data('App_Package')
-    options.app_activity = get_data('App_Activity')
+    options.app = get_app(app)
+    options.app_package = get_data(package)
+    options.app_activity = get_data(activity)
     options.auto_grant_permissions = True
     return appium_webdriver.Remote(get_data('Appium_Server'), options=options)
 
@@ -276,8 +345,9 @@ def get_android():
 # Function Description: This function get the IOS driver and return it to the get_mobile_driver function.
 # With IOS_Simulator set, Appium starts that simulator, otherwise it uses the iPhone with the given udid.
 # Both need an Appium server that runs on a Mac with Xcode
+# Function Parameters: the configuration nodes of the app
 ###########################################
-def get_ios():
+def get_ios(app='IOS_App', bundle_id='Bundle_ID'):
     options = XCUITestOptions()
     simulator = get_data('IOS_Simulator')
     if simulator:
@@ -286,20 +356,32 @@ def get_ios():
             options.platform_version = get_data('IOS_Version')
     elif get_data('Udid_ios'):
         options.udid = get_data('Udid_ios')
-    if get_data('IOS_App'):
-        options.app = str(get_path('IOS_App'))
-    options.bundle_id = get_data('Bundle_ID')
-    return appium_webdriver.Remote(get_data('Appium_Server'), options=options)
+    if get_data(app):
+        options.app = get_app(app)
+    options.bundle_id = get_data(bundle_id)
+    # The first run starts the simulator and builds WebDriverAgent, it takes minutes
+    options.simulator_startup_timeout = 300000
+    options.wda_launch_timeout = 600000
+    options.set_capability('appium:maxTypingFrequency', 30)  # Faster typing loses letters
+    server = get_data('Appium_Server')
+    return appium_webdriver.Remote(server, options=options,
+                                   client_config=AppiumClientConfig(remote_server_addr=server, timeout=900))
 
 
 ###########################################
 # Function Name: pytest_exception_interact
 # Function Description: This function catch exceptions and errors and saves a screenshot for allure reports in
-# allure-screen-shots folder
+# allure-screen-shots folder, and the last API requests. A failed verification already has them in its step
 ###########################################
 def pytest_exception_interact(node, call, report):
-    if report.failed and driver is not None:  # if it is None - > this is exception from API test
-        try:
-            save_screenshot()
-        except WebDriverException as e:  # don't hide the original failure when the session is already dead
-            print(f'Could not take a screenshot: {e}')
+    if report.failed and not getattr(call.excinfo.value, 'evidence_saved', False):
+        save_evidence('Failure screenshot')
+
+
+###########################################
+# Function Name: pytest_runtest_call
+# Function Description: This function runs before every test, the API requests of the setup don't belong to the test
+###########################################
+def pytest_runtest_call(item):
+    api_calls.clear()
+    item.config.tests_ran = True

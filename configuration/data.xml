@@ -6,13 +6,14 @@
     <!--General -->
     <WaitTime>10</WaitTime>
     <ScreenshotPath>allure-screen-shots</ScreenshotPath>
+    <Open_Report>yes</Open_Report>    <!-- yes/no. Build the allure report and open it in the browser at the end of every run -->
 
     <!--Web & API -->
     <Browser>chrome</Browser>   <!-- chrome / firefox / edge. The Jenkins "Browser" parameter wins over this -->
     <Headless>no</Headless>     <!-- yes / no -->
     <Url>http://localhost:3000/</Url>
-    <Username>admin</Username>
-    <Password>admin</Password>
+    <Username></Username>   <!-- set AUT_USERNAME -->
+    <Password></Password>   <!-- set AUT_PASSWORD -->
     <dashboard_name>Test_Dashboard_1</dashboard_name>
     <dashboard_name_2>Test_Dashboard_2</dashboard_name_2>
     <Users_CSV>ddt/users.csv</Users_CSV>
@@ -35,6 +36,12 @@
     <App_Activity>.MainActivity</App_Activity> <!-- For Android -->
     <Bundle_ID>com.shivgadhia.ukMortgageCalc</Bundle_ID>   <!-- For IOS -->
     <Appium_Server>http://localhost:4730/wd/hub</Appium_Server>  <!--  Changed to port 4730 from 4723 (Jenkins-for WinAppDriverService) -->
+    <!--Demo app, the same version for Android and iOS: https://github.com/webdriverio/native-demo-app -->
+    <Demo_Android_App>https://github.com/webdriverio/native-demo-app/releases/download/v2.2.0/android.wdio.native.app.v2.2.0.apk</Demo_Android_App>
+    <Demo_IOS_App>https://github.com/webdriverio/native-demo-app/releases/download/v2.2.0/ios.simulator.wdio.native.app.v2.2.0.zip</Demo_IOS_App>
+    <Demo_App_Package>com.wdiodemoapp</Demo_App_Package>     <!-- For Android -->
+    <Demo_App_Activity>.MainActivity</Demo_App_Activity>     <!-- For Android -->
+    <Demo_Bundle_ID>org.wdiodemoapp</Demo_Bundle_ID>         <!-- For IOS -->
     <Swipe_Duration>200</Swipe_Duration>          <!-- milliseconds -->
     <Calc_Trans>ddt/calc_trans.csv</Calc_Trans>
     <Saved_Trans>ddt/saved_trans.csv</Saved_Trans>

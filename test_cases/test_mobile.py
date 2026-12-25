@@ -1,8 +1,9 @@
 import allure
 import pytest
 from utilities.enums import Save, Direction
-from PageObject.Android.mobile_flows import MobileFlows
-from basepage.verifications import Verifications
+from PageObject.Android.calculator_page import CalculatorFlows
+from PageObject.Android.saved_page import SavedConstants, SavedFlows
+from PageObject.base_page import MobileActions, Verifications
 import utilities.manage_pages.mobile as page
 
 
@@ -18,72 +19,74 @@ class TestMobile:
     @pytest.mark.sanity
     @pytest.mark.xfail
     def test_verify_mortgage_repayment(self):  # This test will fail
-        MobileFlows.mortgage_flow('1000', '5', '2.5', Save.NO)
-        MobileFlows.verify_mortgage_repayment('17.94')
+        CalculatorFlows.mortgage_flow('1000', '5', '2.5', Save.NO)
+        CalculatorFlows.verify_mortgage_repayment('17.94')
 
     @allure.title("TC02: Verify saved rate")
     @allure.description("This test verify saved transaction")
     @pytest.mark.sanity
     def test_verify_saved_details(self):
-        MobileFlows.mortgage_flow('5000', '8', '3', Save.YES)
-        MobileFlows.mortgage_flow('1000', '5', '2.5', Save.YES)
-        MobileFlows.swipe_screen(Direction.LEFT)
-        MobileFlows.verify_rate('3.0')
-        MobileFlows.delete_saved_trans()
+        CalculatorFlows.mortgage_flow('5000', '8', '3', Save.YES)
+        CalculatorFlows.mortgage_flow('1000', '5', '2.5', Save.YES)
+        MobileActions.swipe_screen(Direction.LEFT)
+        SavedFlows.verify_rate('3.0')
+        SavedFlows.delete_saved_trans()
 
     @allure.title("TC03: Verify transaction is deleted")
     @allure.description("this test verify transaction deleted transaction doesn't appears in the app")
     @pytest.mark.sanity
     def test_delete_saved_trans(self):
-        MobileFlows.swipe_screen(Direction.RIGHT)
-        MobileFlows.mortgage_flow('1000', '5', '2.5', Save.YES)
-        MobileFlows.swipe_screen(Direction.LEFT)
-        MobileFlows.delete_saved_trans()
-        MobileFlows.verify_trans_is_deleted('17.94')
+        MobileActions.swipe_screen(Direction.RIGHT)
+        CalculatorFlows.mortgage_flow('1000', '5', '2.5', Save.YES)
+        MobileActions.swipe_screen(Direction.LEFT)
+        SavedFlows.delete_saved_trans()
+        SavedFlows.verify_trans_is_deleted('17.94')
 
     @allure.title("TC04: Verify mortgage details")
     @allure.description("this test Verify amount, yrs, percentage, repayment, interest are the same in the calculator "
                         "and in the saved transaction")
     def test_mortgage_details(self):
-        MobileFlows.swipe_screen(Direction.RIGHT)
-        MobileFlows.mortgage_flow('1000', '10', '10', Save.YES)
-        MobileFlows.set_transaction_details('1000', '10', '10')
-        actual = [MobileFlows.get_transaction_details()[0],
-                  MobileFlows.get_transaction_details()[1],
-                  MobileFlows.get_transaction_details()[2],
-                  MobileFlows.get_transaction_details()[3],
-                  MobileFlows.get_transaction_details()[4]]
-        MobileFlows.swipe_screen(Direction.LEFT)
-        MobileFlows.set_saved_transaction_details()
-        expected = [MobileFlows.get_saved_transaction_details()[0], MobileFlows.get_saved_transaction_details()[1],
-                    MobileFlows.get_saved_transaction_details()[2], MobileFlows.get_saved_transaction_details()[3],
-                    MobileFlows.get_saved_transaction_details()[4]]
+        MobileActions.swipe_screen(Direction.RIGHT)
+        CalculatorFlows.mortgage_flow('1000', '10', '10', Save.YES)
+        CalculatorFlows.set_transaction_details('1000', '10', '10')
+        actual = [CalculatorFlows.get_transaction_details()[0],
+                  CalculatorFlows.get_transaction_details()[1],
+                  CalculatorFlows.get_transaction_details()[2],
+                  CalculatorFlows.get_transaction_details()[3],
+                  CalculatorFlows.get_transaction_details()[4]]
+        MobileActions.swipe_screen(Direction.LEFT)
+        SavedFlows.set_saved_transaction_details()
+        expected = [SavedFlows.get_saved_transaction_details()[0], SavedFlows.get_saved_transaction_details()[1],
+                    SavedFlows.get_saved_transaction_details()[2], SavedFlows.get_saved_transaction_details()[3],
+                    SavedFlows.get_saved_transaction_details()[4]]
         Verifications.verify_lists_are_equals(actual, expected)
 
     @allure.title("TC05: Verify transaction date and hour")
     @allure.description("this test Verify that transaction saved on the current date and hour (not including seconds)")
     def test_verify_time(self):
-        MobileFlows.swipe_screen(Direction.RIGHT)
-        MobileFlows.mortgage_flow('1000', '10', '10', Save.YES)
-        MobileFlows.check_current_time()
-        MobileFlows.swipe_screen(Direction.LEFT)
-        MobileFlows.check_trans_time()
+        MobileActions.swipe_screen(Direction.RIGHT)
+        before_save = SavedFlows.check_current_time()
+        CalculatorFlows.mortgage_flow('1000', '10', '10', Save.YES)
+        after_save = SavedFlows.check_current_time()
+        MobileActions.swipe_screen(Direction.LEFT)
+        trans_date, trans_time = SavedFlows.check_trans_time()
+        # The minute can change while the transaction is saved, both times are correct
+        current_date, current_time = after_save if trans_time == after_save[1] else before_save
         # Verify saved on message shows the correct date
-        Verifications.verify_equals('Saved on ' + MobileFlows.check_current_time()[0],
-                                    MobileFlows.check_trans_time()[0])
+        Verifications.verify_equals(SavedConstants.SAVED_ON + current_date, trans_date)
         # Verify the header full date is correct
-        Verifications.verify_equals(MobileFlows.check_trans_time()[1], MobileFlows.check_current_time()[1])
+        Verifications.verify_equals(trans_time, current_time)
 
     @allure.title("TC06: Verify mortgage calculation")
     @allure.description("this test Verify the mortgage calculation is correct: amount*(1+precetage)/yrs")
     @pytest.mark.run_this
     def test_mortgage_calculation(self):
-        MobileFlows.swipe_screen(Direction.RIGHT)
-        MobileFlows.mortgage_flow('1000', '1', '10', Save.NO)
+        MobileActions.swipe_screen(Direction.RIGHT)
+        CalculatorFlows.mortgage_flow('1000', '1', '10', Save.NO)
         Verifications.verify_equals(page.mobile_calculator.get_repayment().text, '£91.67')
 
     def teardown_method(self):
-        MobileFlows.delete_all_saved_trans()
+        SavedFlows.delete_all_saved_trans()
 
 
 # ~~~ My test cases ~~~

@@ -2,10 +2,16 @@ import allure
 
 import pytest
 from test_cases import conftest as conf
-from utilities.common_ops import get_data, save_screenshot
 from utilities.enums import By
-from PageObject.Web import web_flows
-from PageObject.Web.web_flows import WebFlows
+from PageObject.Web.dashboards_browse_page import BrowseDashboardsFlows
+from PageObject.Web.dashboards_new_dashboard_page import NewDashboardFlows
+from PageObject.Web.dashboards_popups_menus import DashboardsPopupFlows
+from PageObject.Web.login_page import LoginConstants, LoginFlows
+from PageObject.Web.main_page import MainConstants, MainFlows
+from PageObject.Web.server_admin_new_user_page import ServerAdminNewUserConstants, ServerAdminNewUserFlows
+from PageObject.Web.server_admin_page import ServerAdminConstants, ServerAdminFlows
+from PageObject.Web.side_menu_nav import SideMenuFlows
+from PageObject.Web.upper_menu import UpperMenuFlows
 
 
 # Run command: python -m pytest test_web.py::TestWebUsers  -s -v -m run_this --alluredir=allure-output
@@ -18,54 +24,54 @@ class TestWebUsers:
     @pytest.mark.sanity
     @pytest.mark.visual_test
     def test_verify_login(self):
-        WebFlows.login_flow(get_data('Username'), get_data('Password'))
-        WebFlows.verify_grafana_title("Welcome to Grafana.")
+        LoginFlows.login_flow(LoginConstants.USERNAME, LoginConstants.PASSWORD)
+        MainFlows.verify_grafana_title(MainConstants.TITLE)
 
     @allure.title("TC02: Check upper menu buttons")
     @allure.description("This test check that the upper menu buttons are displayed")
     @pytest.mark.sanity
     def test_verify_upper_menu(self):
-        WebFlows.verify_menu_buttons_flow_smart_assertions()  # smart-assertions
+        UpperMenuFlows.verify_menu_buttons_flow_smart_assertions()  # smart-assertions
 
-    #     WebFlows.verify_menu_buttons_flow()                   # my implementation
+    #     UpperMenuFlows.verify_menu_buttons_flow()                   # my implementation
 
     @allure.title("TC03: Create and verify new users")
     @allure.description("This test create new users and check that the new users are displayed")
     def test_verify_new_users(self):
-        WebFlows.open_users_page()
-        WebFlows.create_user('test1', 'test1@gmail.com', 'test1user', '123456')
-        WebFlows.open_users_page()
-        WebFlows.create_user('test2', 'test2@gmail.com', 'test2user', '123456')
-        WebFlows.open_users_page()
-        WebFlows.verify_number_of_users(3)
+        ServerAdminFlows.open_users_page()
+        ServerAdminNewUserFlows.create_user(*ServerAdminNewUserConstants.FIRST_USER)
+        ServerAdminFlows.open_users_page()
+        ServerAdminNewUserFlows.create_user(*ServerAdminNewUserConstants.SECOND_USER)
+        ServerAdminFlows.open_users_page()
+        ServerAdminFlows.verify_number_of_users(3)
 
     @allure.title("TC04: Filter the users list")
     @allure.description("This test filters the users list and check that the correct number of users are displayed")
-    @pytest.mark.parametrize('search_value, expected_users', web_flows.users_testdata)
+    @pytest.mark.parametrize('search_value, expected_users', ServerAdminConstants.USERS_TEST_DATA)
     def test_search_filter(self, search_value, expected_users):
-        WebFlows.open_users_page()
-        WebFlows.search_user(search_value)
-        WebFlows.verify_number_of_users(int(expected_users))
+        ServerAdminFlows.open_users_page()
+        ServerAdminFlows.search_user(search_value)
+        ServerAdminFlows.verify_number_of_users(int(expected_users))
 
     @allure.title("TC05: Delete users")
     @allure.description("This test delete new users and check that the users are deleted")
     def test_verify_deleted_user(self):
-        WebFlows.open_users_page()
-        WebFlows.delete_user(By.USER, 'test1user')
-        WebFlows.delete_user(By.INDEX, 1)
-        WebFlows.verify_number_of_users(1)
+        ServerAdminFlows.open_users_page()
+        ServerAdminFlows.delete_user(By.USER, 'test1user')
+        ServerAdminFlows.delete_user(By.INDEX, 1)
+        ServerAdminFlows.verify_number_of_users(1)
 
     @allure.title("TC06: Visual testing - users chart")
     @allure.description("Check visually the users chart")
     @pytest.mark.visual_test
     def test_view_users_chart(self, eyes):
-        WebFlows.open_users_page()
+        ServerAdminFlows.open_users_page()
         eyes.open(conf.driver, "Grafana - users chart", "Check visually the users chart")
         eyes.check_window("Check users table")
         eyes.close()
 
     def teardown_method(self):
-        WebFlows.grafana_home(self)
+        MainFlows.grafana_home()
 
 
 # Run command: python -m pytest test_web.py::TestWebDashboard -s -v -m run_this --alluredir=allure-output
@@ -74,34 +80,32 @@ class TestWebDashboard:
     @allure.title("TC01: Setup and create new dashboard ")
     @allure.description("Add settings, create and verify new dashboard in grafana")
     def test_create_new_dashboard(self):
-        WebFlows.login_flow(get_data('Username'), get_data('Password'))
-        WebFlows.open_create_dashboard_page()
-        WebFlows.create_dashboard_changed_settings()
-        WebFlows.verify_new_dashboard()
+        LoginFlows.login_flow(LoginConstants.USERNAME, LoginConstants.PASSWORD)
+        DashboardsPopupFlows.open_create_dashboard_page()
+        NewDashboardFlows.create_dashboard_changed_settings()
+        NewDashboardFlows.verify_new_dashboard()
 
     @allure.title("TC02: Favorite a dashboard")
     @allure.description("Add dashboard to Favorite and validate the dashboard appear in the favorite menu")
     def test_favorite_a_dashboard(self):
-        WebFlows.open_brows_dashboards_page()
-        WebFlows.open_a_dashboard_board()
-        WebFlows.favorite_a_dashboard_and_verify()
-        save_screenshot()
+        SideMenuFlows.open_brows_dashboards_page()
+        BrowseDashboardsFlows.open_a_dashboard_board()
+        BrowseDashboardsFlows.favorite_a_dashboard_and_verify()
 
     @allure.title("TC03: Change position of a dashboard")
     @allure.description("Drag a dashboard to another position and change is size")
     def test_change_position_and_size(self):
-        WebFlows.open_starred_dashboard()
-        WebFlows.change_dashboard_position()
+        BrowseDashboardsFlows.open_starred_dashboard()
+        BrowseDashboardsFlows.change_dashboard_position()
 
     @allure.title("TC04: Delete a dashboard")
     @allure.description("Delete a dashboard from the browse dashboards page")
     @pytest.mark.run_this
     def test_delete_a_dashboard(self):
-        WebFlows.open_brows_dashboards_page()
-        WebFlows.search_and_check_dashboard()
-        WebFlows.delete_dashboard()
-        save_screenshot()
+        SideMenuFlows.open_brows_dashboards_page()
+        BrowseDashboardsFlows.search_and_check_dashboard()
+        BrowseDashboardsFlows.delete_dashboard()
 
     def teardown_method(self):
-        WebFlows.grafana_home(self)
+        MainFlows.grafana_home()
 

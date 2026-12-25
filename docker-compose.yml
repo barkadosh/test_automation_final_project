@@ -3,6 +3,9 @@ services:
   grafana:
     image: grafana/grafana:13.4.1
     ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${AUT_USERNAME:?set it in .env, see .env.example}
+      GF_SECURITY_ADMIN_PASSWORD: ${AUT_PASSWORD:?set it in .env, see .env.example}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
       interval: 3s
@@ -12,7 +15,7 @@ services:
     image: mysql:26.10.0
     ports: ["3306:3306"]
     environment:
-      MYSQL_ROOT_PASSWORD: ${AUT_DBPASSWORD:-local-only}
+      MYSQL_ROOT_PASSWORD: ${AUT_DBPASSWORD:?set it in .env, see .env.example}
       MYSQL_DATABASE: automationtestspython
     volumes:
       - ./configuration/usersDB.sql:/docker-entrypoint-initdb.d/usersDB.sql:ro

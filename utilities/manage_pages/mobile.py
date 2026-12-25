@@ -1,6 +1,9 @@
 import test_cases.conftest as conf
-from PageObject.Android import calculator_page as android_calculator, saved_page as android_saved
-from PageObject.iOS import calculator_page as ios_calculator, saved_page as ios_saved
+# The modules are imported, and not the classes, because the pages import this module too
+import PageObject.Android.calculator_page as android_calculator
+import PageObject.Android.saved_page as android_saved
+import PageObject.iOS.calculator_page as ios_calculator
+import PageObject.iOS.saved_page as ios_saved
 from utilities.common_ops import get_data
 
 # Mobile page objects, created by init_mobile_pages when the driver is ready
@@ -19,5 +22,5 @@ def init_mobile_pages():
         calculator, saved = ios_calculator, ios_saved
     else:
         calculator, saved = android_calculator, android_saved
-    mobile_calculator = calculator.CalculatorPage(conf.driver)
-    mobile_save = saved.SavedPage(conf.driver)
+    mobile_calculator = calculator.CalculatorElements(conf.driver)
+    mobile_save = saved.SavedElements(conf.driver)
