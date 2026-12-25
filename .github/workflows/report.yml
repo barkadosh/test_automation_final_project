@@ -1,0 +1,41 @@
+# Builds one Allure report from the results that the test jobs saved so far, and publishes it to GitHub Pages:
+# https://barkadosh.github.io/test_automation_final_project/
+# Needs Settings > Pages > Source: GitHub Actions
+name: Report
+
+on:
+  workflow_call:
+    inputs:
+      site:
+        description: A different name for every report of the same run
+        type: string
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: allure-output
+          merge-multiple: true
+      - run: npm run report:generate
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: ${{ inputs.site }}
+          path: allure-report-3
+      - id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ inputs.site }}

@@ -45,7 +45,7 @@ jobs:
         with:
           name: results-web-api-db
           path: allure-output
-          retention-days: 1
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -93,7 +93,7 @@ jobs:
         with:
           name: results-android
           path: allure-output
-          retention-days: 1
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -135,7 +135,7 @@ jobs:
         with:
           name: results-ios
           path: allure-output
-          retention-days: 1
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -144,35 +144,26 @@ jobs:
             allure-report-3
             appium.log
 
-  # One report of all the platforms, at https://barkadosh.github.io/test_automation_final_project/
-  # Needs Settings > Pages > Source: GitHub Actions
+  # The online report doesn't wait for iOS, a free Mac can take a long time to get
   report:
-    needs: [web-api-db, android, ios]
+    needs: [web-api-db, android]
     if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     permissions:
       contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: results-*
-          path: allure-output
-          merge-multiple: true
-      - run: npm run report:generate
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: allure-report-3
-      - id: deployment
-        uses: actions/deploy-pages@v5
+    uses: ./.github/workflows/report.yml
+    with:
+      site: site
+
+  # Publishes the report again, with the iOS results
+  report-with-ios:
+    needs: [report, ios]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/report.yml
+    with:
+      site: site-with-ios
