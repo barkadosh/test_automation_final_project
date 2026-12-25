@@ -44,11 +44,12 @@ class EventListener(AbstractEventListener):
             print("After Change Value ", element.text)
 
     def before_click(self, element, driver):
-        EventListener.button_text = element.get_attribute("value")
+        # Only web inputs have a "value", mobile and desktop elements fail when asked for it
         if element.tag_name == "input":
-            print("Before Click ", EventListener.button_text)
+            EventListener.button_text = element.get_attribute("value")
         else:
-            print("Before Click ", element.text)
+            EventListener.button_text = element.text
+        print("Before Click ", EventListener.button_text)
 
     def after_click(self, element, driver):
         print("After Click ", EventListener.button_text)
