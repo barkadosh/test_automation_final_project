@@ -1,7 +1,7 @@
 import allure
 
-from extensions.ui_actions import UiActions
-import utilities.manage_pages as page
+from basepage.ui_actions import UiActions
+import utilities.manage_pages.desktop as page
 
 
 class DesktopFlows:

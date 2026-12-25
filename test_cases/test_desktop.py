@@ -1,8 +1,8 @@
 import allure
 import pytest
 
-from extensions.verifications import Verifications
-from workflows.desktop_flows import DesktopFlows
+from basepage.verifications import Verifications
+from PageObject.Desktop.desktop_flows import DesktopFlows
 
 # To run: start Appium (it starts WinAppDriver by itself): appium
 # python -m pytest test_desktop.py -s -v --alluredir=allure-output

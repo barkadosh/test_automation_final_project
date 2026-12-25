@@ -1,8 +1,8 @@
 import allure
 
 import pytest
-from workflows.db_flows import DBFlows
-from workflows.web_flows import WebFlows
+from PageObject.DB.db_flows import DBFlows
+from PageObject.Web.web_flows import WebFlows
 
 
 # Run command: python -m pytest test_web_db.py -s -v --alluredir=allure-output

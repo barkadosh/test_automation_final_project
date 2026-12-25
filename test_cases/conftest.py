@@ -13,7 +13,10 @@ from selenium.webdriver.support.event_firing_webdriver import EventFiringWebDriv
 
 from utilities.common_ops import get_data, get_path, save_screenshot
 from utilities.event_listener import EventListener
-from utilities.manage_pages import ManagePages
+from utilities.manage_pages.desktop import init_desktop_pages
+from utilities.manage_pages.electron import init_electron_pages
+from utilities.manage_pages.mobile import init_mobile_pages
+from utilities.manage_pages.web import init_web_pages
 
 driver = None
 mobile_size = None
@@ -47,7 +50,7 @@ def init_web_driver(request):
     driver.implicitly_wait(int(get_data('WaitTime')))
     driver.get(get_data('Url'))
     request.cls.driver = driver
-    ManagePages.init_web_pages()
+    init_web_pages()
     yield
     driver.quit()
     globals()['driver'] = None
@@ -80,7 +83,7 @@ def init_mobile_driver(request):
     request.cls.driver = driver
     globals()['mobile_size'] = driver.get_window_size()
     request.cls.mobile_size = globals()['mobile_size']
-    ManagePages.init_mobile_pages()
+    init_mobile_pages()
     yield
     driver.quit()
     globals()['driver'] = None
@@ -97,7 +100,7 @@ def init_electron_driver(request):
     driver = globals()['driver']
     driver.implicitly_wait(int(get_data('WaitTime')))
     request.cls.driver = driver
-    ManagePages.init_electron_pages()
+    init_electron_pages()
     yield
     driver.quit()
     globals()['driver'] = None
@@ -114,7 +117,7 @@ def init_desktop_driver(request):
     driver = globals()['driver']
     driver.implicitly_wait(int(get_data('WaitTime')))
     request.cls.driver = driver
-    ManagePages.init_desktop_pages()
+    init_desktop_pages()
     yield
     driver.quit()
     globals()['driver'] = None

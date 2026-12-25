@@ -46,6 +46,18 @@ This project covers:
 * [ToDo List](https://github.com/barkadosh/test_automation_final_project/blob/master/Apps/TodoList-Setup.exe) - Electron app.
 * Windows Calculator - Desktop app.
 
+# Project structure
+```
+PageObject/          Page objects, with the workflows (steps) of each platform next to them
+  Android/  iOS/  Web/  Electron/  Desktop/  API/  DB/
+basepage/            Actions and verifications that all the platforms share
+utilities/
+  manage_pages/      Creates the page objects: web, mobile, electron, desktop, api, db
+test_cases/          The tests and their fixtures
+configuration/       data.xml and the SQL of the test database
+ddt/                 Test data
+```
+
 # Getting started
 You need Python 3.15, Docker, and Node.js 22.18+ (for Allure and Appium).
 

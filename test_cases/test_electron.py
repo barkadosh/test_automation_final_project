@@ -1,10 +1,10 @@
 import time
 import pytest
 import allure
-from extensions.verifications import Verifications
+from basepage.verifications import Verifications
 from utilities.common_ops import save_screenshot
-from workflows.electron_flows import ElectronFlows
-import utilities.manage_pages as page
+from PageObject.Electron.electron_flows import ElectronFlows
+import utilities.manage_pages.electron as page
 
 
 # python -m pytest test_electron.py -s -v -m run_this --alluredir=allure-output

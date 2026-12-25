@@ -1,9 +1,9 @@
 import allure
 import pytest
 from utilities.enums import Save, Direction
-from workflows.mobile_flows import MobileFlows
-from extensions.verifications import Verifications
-import utilities.manage_pages as page
+from PageObject.Android.mobile_flows import MobileFlows
+from basepage.verifications import Verifications
+import utilities.manage_pages.mobile as page
 
 
 # python -m pytest test_mobile.py -s -v --alluredir=allure-output

@@ -2,10 +2,10 @@ from time import strftime
 
 import allure
 
-import page_objects.mobile_objects.calculator_page
-from extensions.mobile_actions import MobileActions
-import utilities.manage_pages as page
-from extensions.verifications import Verifications
+import PageObject.Android.calculator_page
+from basepage.mobile_actions import MobileActions
+import utilities.manage_pages.mobile as page
+from basepage.verifications import Verifications
 from test_cases import conftest as conf
 from utilities.common_ops import get_data, wait, get_current_date
 from utilities.enums import For
@@ -20,7 +20,7 @@ class MobileFlows:
         MobileActions.update_text(page.mobile_calculator.get_term(), term)
         MobileActions.update_text(page.mobile_calculator.get_rate(), rate)
         MobileActions.click(page.mobile_calculator.get_calculate())
-        wait(For.ELEMENT_DISPLAYED, page_objects.mobile_objects.calculator_page.repayment)
+        wait(For.ELEMENT_DISPLAYED, PageObject.Android.calculator_page.repayment)
         if save:
             MobileActions.click(page.mobile_calculator.get_save())
 

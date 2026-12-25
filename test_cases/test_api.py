@@ -5,8 +5,8 @@
 import allure
 import pytest
 
-from extensions.verifications import Verifications
-from workflows.api_flows import APIFlows
+from basepage.verifications import Verifications
+from PageObject.API.api_flows import APIFlows
 
 team_name = 'Test api'
 updated_team_name = team_name + 'bar'

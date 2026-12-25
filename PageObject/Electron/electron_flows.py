@@ -4,8 +4,8 @@ import allure
 
 from selenium.webdriver.common.keys import Keys
 
-from extensions.ui_actions import UiActions
-import utilities.manage_pages as page
+from basepage.ui_actions import UiActions
+import utilities.manage_pages.electron as page
 
 
 class ElectronFlows:

@@ -3,7 +3,7 @@ from selenium.webdriver.common.actions import interaction
 from selenium.webdriver.common.actions.action_builder import ActionBuilder
 from selenium.webdriver.common.actions.pointer_input import PointerInput
 
-from extensions.ui_actions import UiActions
+from basepage.ui_actions import UiActions
 from test_cases import conftest as conf
 
 

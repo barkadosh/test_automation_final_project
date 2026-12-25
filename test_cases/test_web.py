@@ -4,8 +4,8 @@ import pytest
 from test_cases import conftest as conf
 from utilities.common_ops import get_data, save_screenshot
 from utilities.enums import By
-from workflows import web_flows
-from workflows.web_flows import WebFlows
+from PageObject.Web import web_flows
+from PageObject.Web.web_flows import WebFlows
 
 
 # Run command: python -m pytest test_web.py::TestWebUsers  -s -v -m run_this --alluredir=allure-output

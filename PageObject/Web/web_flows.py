@@ -1,13 +1,13 @@
 import allure
 
-import page_objects.web_objects.main_page as main
-import page_objects.web_objects.server_admin_page
-import page_objects.web_objects.dashboards_popups_menus
-import page_objects.web_objects.dashboards_new_dashboard_page
-import page_objects.web_objects.dashboards_browse_page
-from extensions.ui_actions import UiActions
-import utilities.manage_pages as page
-from extensions.verifications import Verifications
+import PageObject.Web.main_page as main
+import PageObject.Web.server_admin_page
+import PageObject.Web.dashboards_popups_menus
+import PageObject.Web.dashboards_new_dashboard_page
+import PageObject.Web.dashboards_browse_page
+from basepage.ui_actions import UiActions
+import utilities.manage_pages.web as page
+from basepage.verifications import Verifications
 from test_cases import conftest as conf
 from utilities.common_ops import (wait, wait_for_element_text, retry_when_stale, wait_for_number_of_elements,
                                   wait_until_gone, get_data, get_path, read_csv)
@@ -61,7 +61,7 @@ class WebFlows:
         UiActions.click(page.web_side_menu_nav.get_administration_nav())
         UiActions.click(page.web_server_admin_popup_menu.get_access_nav())
         UiActions.click(page.web_server_admin_popup_menu.get_users_nav())
-        wait(For.ELEMENT_TO_BE_CLICKABLE, page_objects.web_objects.server_admin_page.new_user)
+        wait(For.ELEMENT_TO_BE_CLICKABLE, PageObject.Web.server_admin_page.new_user)
 
     @staticmethod
     @allure.step("Create new users flow")
@@ -73,7 +73,7 @@ class WebFlows:
         UiActions.update_text(page.web_server_admin_new_user.get_password(), password)
         UiActions.click(page.web_server_admin_new_user.get_create_user())
         # Grafana redirects to the page of the new user, leaving before that would bring us back to it
-        wait(For.ELEMENT_DISPLAYED, page_objects.web_objects.server_admin_page.delete)
+        wait(For.ELEMENT_DISPLAYED, PageObject.Web.server_admin_page.delete)
 
     @staticmethod
     @allure.step("Verify numbers of users in users table flow")
@@ -149,7 +149,7 @@ class WebFlows:
     @staticmethod
     @allure.step("Verify the new dashboard was created by name and title")
     def verify_new_dashboard():
-        wait_for_element_text(For.ELEMENT_TEXT_PRESENT, page_objects.web_objects.dashboards_new_dashboard_page
+        wait_for_element_text(For.ELEMENT_TEXT_PRESENT, PageObject.Web.dashboards_new_dashboard_page
                               .dashboard_name, get_data("dashboard_name"))
         actual_name = page.web_dashboards_new_dashboard_page.get_dashboard_name().text
         Verifications.verify_equals(actual_name, get_data("dashboard_name"))
@@ -194,7 +194,7 @@ class WebFlows:
         UiActions.click(browse_page.get_save_dashboard())
         UiActions.click(browse_page.get_modal_save_dashboard())
         # After the save Grafana offers to edit again
-        wait_until_gone(page_objects.web_objects.dashboards_browse_page.modal_save_dashboard)
+        wait_until_gone(PageObject.Web.dashboards_browse_page.modal_save_dashboard)
         conf.driver.refresh()
         x_after = browse_page.get_panel_title_bar().rect['x']
         assert x_after > x_before, f'The panel did not move, position before: {x_before}, after: {x_after}'

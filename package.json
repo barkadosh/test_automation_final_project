@@ -3,8 +3,8 @@
   "private": true,
   "description": "Allure 3 report generator for the Python tests",
   "scripts": {
-    "report": "allure generate allure-output && allure open allure-report-3",
-    "report:generate": "allure generate allure-output"
+    "report": "allure generate --clean allure-output && allure open allure-report-3",
+    "report:generate": "allure generate --clean allure-output"
   },
   "devDependencies": {
     "allure": "3.34.1"
