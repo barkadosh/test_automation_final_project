@@ -1,35 +1,49 @@
 import csv
+import os
 import time
-import socket
+import xml.etree.ElementTree as ET
 from datetime import datetime
+from pathlib import Path
 
 import allure
-from selenium.webdriver.support.wait import WebDriverWait
+from dotenv import load_dotenv
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.wait import WebDriverWait
+
 import test_cases.conftest as conf
-import xml.etree.ElementTree as ET
 
-# To run the automation from different machines - set the root path to the xml configuration file
-hostname = socket.gethostname()
-print("Hostname:", hostname)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CONFIG_FILE = PROJECT_ROOT / 'configuration' / 'data.xml'
 
-if hostname == 'BarLaptop':
-    root_path = 'C:/Automation/Final_Proj_Aut_Py/configuration/data.xml'
-elif hostname == 'DESKTOP-TNCSURL':
-    root_path = 'C:/Automation/test_automation_final_project/configuration/data.xml'
-elif hostname == 'LP-BARK-51XN8S3':
-    root_path = 'C:/Users/BarKadosh-Cello/PycharmProjects/test_automation_final_project/configuration/data.xml'
+load_dotenv(PROJECT_ROOT / '.env')
 
 
 ###########################################
 # Function Name: get_data
-# Function Description: This function reads data from external xml file
+# Function Description: This function reads a configuration value. An environment variable named AUT_<NODE NAME>
+# (upper case) wins over the external xml file
 # Function Parameters: String - the node name
 # Function Return: String - the node value
 ###########################################
 def get_data(node_name):
-    root = ET.parse(root_path).getroot()
-    return root.find('.//' + node_name).text
+    override = os.getenv('AUT_' + node_name.upper())
+    if override:
+        return override
+    node = ET.parse(CONFIG_FILE).getroot().find('.//' + node_name)
+    if node is None:
+        raise KeyError(f'"{node_name}" is not defined in {CONFIG_FILE}')
+    return node.text or ''
+
+
+###########################################
+# Function Name: get_path
+# Function Description: This function reads a path from the configuration, relative paths start at the project root
+# Function Parameters: String - the node name
+# Function Return: Path - absolute path
+###########################################
+def get_path(node_name):
+    return PROJECT_ROOT / get_data(node_name)
 
 
 ###########################################
@@ -80,6 +94,49 @@ def wait_for_element_text(for_element, elem, text):
 
 
 ###########################################
+# Function Name: wait_for_number_of_elements
+# Function Description: Wait until a list has the expected number of elements. It doesn't fail when the time is over,
+# the verification that comes after it reports the actual number
+# Function Parameters: Function - get_elements, a page object function that returns the list, int - number
+###########################################
+def wait_for_number_of_elements(get_elements, number):
+    conf.driver.implicitly_wait(0)  # otherwise an empty list takes the full implicit wait
+    try:
+        WebDriverWait(conf.driver, int(get_data('WaitTime'))).until(lambda _: len(get_elements()) == number)
+    except TimeoutException:
+        pass
+    finally:
+        conf.driver.implicitly_wait(int(get_data('WaitTime')))
+
+
+###########################################
+# Function Name: retry_when_stale
+# Function Description: Run an action again when the page replaced the element in the middle of it (a list that reloads)
+# Function Parameters: Function - action, finds the element and uses it
+# Function Return: the result of the action
+###########################################
+def retry_when_stale(action):
+    def attempt(_):
+        return [action()]  # a list is always true, also when the action returns nothing
+
+    return WebDriverWait(conf.driver, int(get_data('WaitTime')),
+                         ignored_exceptions=[StaleElementReferenceException]).until(attempt)[0]
+
+
+###########################################
+# Function Name: wait_until_gone
+# Function Description: Wait until a web element disappears
+# Function Parameters: Web element - elem
+###########################################
+def wait_until_gone(elem):
+    conf.driver.implicitly_wait(0)
+    try:
+        WebDriverWait(conf.driver, int(get_data('WaitTime'))).until(EC.invisibility_of_element_located(elem))
+    finally:
+        conf.driver.implicitly_wait(int(get_data('WaitTime')))
+
+
+###########################################
 # Function Name: get_time_stamp
 # Function Description: This function get the time stamp for the file name of the allure screenshots
 # Function Return: Flot - time stamp
@@ -111,12 +168,8 @@ def get_current_hour():
 # Function Description: This function save screenshots to allure report at the end of some of the test cases
 ###########################################
 def save_screenshot():
-    image = get_data('ScreenshotPath') + f'screen_{str(get_time_stamp())}.png'
+    folder = get_path('ScreenshotPath')
+    folder.mkdir(parents=True, exist_ok=True)
+    image = str(folder / f'screen_{get_time_stamp()}.png')
     conf.driver.get_screenshot_as_file(image)
     allure.attach.file(image, attachment_type=allure.attachment_type.PNG)
-
-# def write_to_file(file_name,file_values):
-#     file = open(f"C:\\Automation\\test_automation_final_project\\ddt\\{file_name}.csv", "w")
-#     for i in len(file_values):
-#         file_value = file_values[i]
-#         file.write(file_value, '\n')

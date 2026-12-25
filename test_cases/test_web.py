@@ -1,16 +1,14 @@
 import allure
 
-import time
 import pytest
 from test_cases import conftest as conf
-from test_cases.conftest import eyes
 from utilities.common_ops import get_data, save_screenshot
 from utilities.enums import By
 from workflows import web_flows
 from workflows.web_flows import WebFlows
 
 
-# Run command: python -m pytest test_web.py::TestWebUsers  -s -v -m run_this --alluredir=../allure-results
+# Run command: python -m pytest test_web.py::TestWebUsers  -s -v -m run_this --alluredir=allure-output
 
 # This test cases test the functionality of Grafana Dashboards and users management
 @pytest.mark.usefixtures('init_web_driver')
@@ -21,7 +19,7 @@ class TestWebUsers:
     @pytest.mark.visual_test
     def test_verify_login(self):
         WebFlows.login_flow(get_data('Username'), get_data('Password'))
-        WebFlows.verify_grafana_title("Welcome to Grafana")
+        WebFlows.verify_grafana_title("Welcome to Grafana.")
 
     @allure.title("TC02: Check upper menu buttons")
     @allure.description("This test check that the upper menu buttons are displayed")
@@ -29,13 +27,12 @@ class TestWebUsers:
     def test_verify_upper_menu(self):
         WebFlows.verify_menu_buttons_flow_smart_assertions()  # smart-assertions
 
-    #     #WebFlows.verify_menu_buttons_flow()                   # my implementation
+    #     WebFlows.verify_menu_buttons_flow()                   # my implementation
 
     @allure.title("TC03: Create and verify new users")
     @allure.description("This test create new users and check that the new users are displayed")
     def test_verify_new_users(self):
         WebFlows.open_users_page()
-        time.sleep(5)
         WebFlows.create_user('test1', 'test1@gmail.com', 'test1user', '123456')
         WebFlows.open_users_page()
         WebFlows.create_user('test2', 'test2@gmail.com', 'test2user', '123456')
@@ -61,18 +58,17 @@ class TestWebUsers:
     @allure.title("TC06: Visual testing - users chart")
     @allure.description("Check visually the users chart")
     @pytest.mark.visual_test
-    @pytest.mark.skipif(get_data("ExecuteApplitools").lower() == 'no', reason='Want to view Event Listeners')
-    def test_view_users_chart(self):
+    def test_view_users_chart(self, eyes):
         WebFlows.open_users_page()
         eyes.open(conf.driver, "Grafana - users chart", "Check visually the users chart")
         eyes.check_window("Check users table")
+        eyes.close()
 
     def teardown_method(self):
         WebFlows.grafana_home(self)
-        time.sleep(2)
 
 
-# Run command: python -m pytest test_web.py::TestWebDashboard -s -v -m run_this --alluredir=../allure-results
+# Run command: python -m pytest test_web.py::TestWebDashboard -s -v -m run_this --alluredir=allure-output
 @pytest.mark.usefixtures('init_web_driver')
 class TestWebDashboard:
     @allure.title("TC01: Setup and create new dashboard ")
@@ -107,7 +103,5 @@ class TestWebDashboard:
         save_screenshot()
 
     def teardown_method(self):
-        time.sleep(3)
         WebFlows.grafana_home(self)
-        time.sleep(1)
 

@@ -1,4 +1,3 @@
-import time
 import allure
 import pytest
 from utilities.enums import Save, Direction
@@ -7,7 +6,7 @@ from extensions.verifications import Verifications
 import utilities.manage_pages as page
 
 
-# python -m pytest test_mobile.py -s -v --alluredir=../allure-results
+# python -m pytest test_mobile.py -s -v --alluredir=allure-output
 
 
 # This test cases test the functionality of
@@ -39,6 +38,7 @@ class TestMobile:
         MobileFlows.swipe_screen(Direction.RIGHT)
         MobileFlows.mortgage_flow('1000', '5', '2.5', Save.YES)
         MobileFlows.swipe_screen(Direction.LEFT)
+        MobileFlows.delete_saved_trans()
         MobileFlows.verify_trans_is_deleted('17.94')
 
     @allure.title("TC04: Verify mortgage details")
@@ -77,18 +77,14 @@ class TestMobile:
     @allure.title("TC06: Verify mortgage calculation")
     @allure.description("this test Verify the mortgage calculation is correct: amount*(1+precetage)/yrs")
     @pytest.mark.run_this
-    def test_mortgage_details(self):
-        self.skip_teardown = True
+    def test_mortgage_calculation(self):
         MobileFlows.swipe_screen(Direction.RIGHT)
         MobileFlows.mortgage_flow('1000', '1', '10', Save.NO)
         Verifications.verify_equals(page.mobile_calculator.get_repayment().text, '£91.67')
 
     def teardown_method(self):
-        # if hasattr(self, 'skip_teardown') and self.skip_teardown:
-        #     print("Skipping teardown")
-        #     return
-        MobileFlows.delete_saved_trans()
-        time.sleep(1)
+        MobileFlows.delete_all_saved_trans()
+
 
 # ~~~ My test cases ~~~
 # TC04: Verify mortgage details- Verify amount, yrs, percentage, repayment, interest are the same in the calculator and in the saved transaction

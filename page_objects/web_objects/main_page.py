@@ -1,7 +1,7 @@
 from selenium.webdriver.common.by import By
 
-main_title = (By.CLASS_NAME, "css-17tm80")
-
+# The headline changes with the time of the day, the constant text is right below it
+main_title = (By.XPATH, "//main//h1/following::*[normalize-space(text())][1]")
 
 
 class MainPage:

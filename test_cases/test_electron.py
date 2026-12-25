@@ -7,7 +7,7 @@ from workflows.electron_flows import ElectronFlows
 import utilities.manage_pages as page
 
 
-# python -m pytest test_electron.py -s -v -m run_this --alluredir=../allure-results
+# python -m pytest test_electron.py -s -v -m run_this --alluredir=allure-output
 @pytest.mark.usefixtures('init_electron_driver')
 class TestElectron:
     @allure.title("TC01: Add and verify new task")

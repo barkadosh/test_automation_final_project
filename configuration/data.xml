@@ -1,29 +1,36 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Environment>
+    <!-- Every value can be overridden with an environment variable (or a line in .env): AUT_<NODE NAME IN UPPER CASE> -->
+    <!-- Secrets do not belong in this file. Relative paths are resolved from the project root. -->
+
     <!--General -->
     <WaitTime>10</WaitTime>
-    <ScreenshotPath>./../allure-screen-shots/</ScreenshotPath>
-    <!-- when running without Jenkins, from test cases folder: add "../" before "allure"-->
+    <ScreenshotPath>allure-screen-shots</ScreenshotPath>
 
     <!--Web & API -->
-    <!--Browser>Chrome</Browser-->  <!--Marked as comment when running with Jenkins parameters -->
+    <Browser>chrome</Browser>   <!-- chrome / firefox / edge. The Jenkins "Browser" parameter wins over this -->
+    <Headless>no</Headless>     <!-- yes / no -->
     <Url>http://localhost:3000/</Url>
     <Username>admin</Username>
     <Password>admin</Password>
     <dashboard_name>Test_Dashboard_1</dashboard_name>
     <dashboard_name_2>Test_Dashboard_2</dashboard_name_2>
-    <Users_CSV>../ddt/users.csv</Users_CSV>
-    <!-- when running without Jenkins, from :test_cases" folder: add "../" before "ddt"-->
-    <ExecuteApplitools>yes</ExecuteApplitools>  <!--yes / no-->
-    <ApplitoolsAPI>rCfg7VUAMD1y9jG97L8H101bVw0yaF0RQuC2ZWo0q47pCs110</ApplitoolsAPI>
-    <path_to_download_directory>./../downloads/</path_to_download_directory>
+    <Users_CSV>ddt/users.csv</Users_CSV>
+    <ExecuteApplitools>yes</ExecuteApplitools>  <!-- yes / no. Skipped when no API key is set -->
+    <ApplitoolsAPI></ApplitoolsAPI>   <!-- set AUT_APPLITOOLSAPI -->
+    <path_to_download_directory>downloads</path_to_download_directory>
 
 
     <!--Mobile-->
     <!--automationName>UiAutomator1</automationName-->
     <Mobile_Device>Android</Mobile_Device>   <!-- Android/IOS -->
-    <Udid_Android>R5CT80W3QWP</Udid_Android>
-    <Udid_ios>NONE</Udid_ios>
+    <Android_Emulator></Android_Emulator>    <!-- Name of an Android Studio virtual device (emulator -list-avds). Empty = real phone -->
+    <Udid_Android></Udid_Android>            <!-- Real phone (adb devices). Empty = the only connected device -->
+    <Android_App>Apps/APKs/ukMortgageCalc.apk</Android_App>
+    <IOS_Simulator></IOS_Simulator>          <!-- For example "iPhone 16". Empty = real iPhone. Needs Appium on a Mac -->
+    <IOS_Version></IOS_Version>
+    <Udid_ios></Udid_ios>
+    <IOS_App></IOS_App>                      <!-- Path to the .app (simulator) or .ipa (iPhone) build -->
     <App_Package>com.shivgadhia.android.ukMortgageCalc</App_Package>  <!-- For Android -->
     <App_Activity>.MainActivity</App_Activity> <!-- For Android -->
     <Bundle_ID>com.shivgadhia.ukMortgageCalc</Bundle_ID>   <!-- For IOS -->
@@ -34,17 +41,17 @@
 
     <!--Electron-->
     <Electron_App>C:\Users\Bar Kadosh\AppData\Local\Programs\todolist\Todolist.exe</Electron_App>   <!--LAPTOP PATH: C:\Users\barka\AppData\Local\Programs\todolist\Todolist.exe-->
-    <Electron_Driver>C:\Automation\electrondriver-v3.1.2-win32-x64\electrondriver.exe</Electron_Driver>  <!--LAPTOP PATH: C:\Automation\Electron_App\electrondriver-v3.1.2-win32-x64\electrondriver.exe-->
+    <Electron_Driver>C:\Automation\electrondriver-v9.1.1-win32-x64\electrondriver.exe</Electron_Driver>  <!--LAPTOP PATH: C:\Automation\Electron_App\electrondriver-v3.1.2-win32-x64\electrondriver.exe-->
 
     <!--Desktop-->
     <ApplicationName>Microsoft.WindowsCalculator_8wekyb3d8bbwe!App</ApplicationName>
-    <WinAppDriverService>http://127.0.0.1:4723</WinAppDriverService>
+    <WinAppDriverService>http://127.0.0.1:4723</WinAppDriverService>   <!-- Appium 2+ server with the "windows" driver -->
 
     <!-- Local Database (MySQL)-->
     <DBHost>127.0.0.1</DBHost>
     <DBName>automationtestspython</DBName>
     <DBUser>root</DBUser>
-    <DBPassword>Bkrl29!#</DBPassword>
+    <DBPassword></DBPassword>   <!-- set AUT_DBPASSWORD -->
 
 
 

@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Test output
+allure-results/
+allure-report/
+allure-screen-shots/
+downloads/
+geckodriver.log
+/allure-output/
+appium.log
+node_modules/
+/allure-report-3/

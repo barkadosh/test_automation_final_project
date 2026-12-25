@@ -1,0 +1,86 @@
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-api-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AUT_HEADLESS: "yes"
+      AUT_DBPASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --wait
+      - run: pytest test_cases/test_api.py test_cases/test_web_db.py test_cases/test_web.py --alluredir=allure-output
+      - name: Allure 3 report
+        if: always()
+        run: npm run report:generate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: allure-web-api-db
+          path: allure-report-3
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: pip install -r requirements.txt
+      - run: npm ci
+      - run: npm install -g appium@4 && appium driver install uiautomator2
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the mobile tests on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: |
+            appium --port 4730 --base-path /wd/hub --log appium.log --log-no-colors > /dev/null 2>&1 &
+            timeout 60 sh -c 'until curl -sf http://localhost:4730/wd/hub/status; do sleep 1; done'
+            pytest test_cases/test_mobile.py --alluredir=allure-output
+      - name: Allure 3 report
+        if: always()
+        run: npm run report:generate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: allure-android
+          path: |
+            allure-report-3
+            appium.log

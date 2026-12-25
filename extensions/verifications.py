@@ -1,5 +1,4 @@
 import allure
-import pytest
 from smart_assertions import soft_assert, verify_expectations
 
 from selenium.webdriver.remote.webelement import WebElement
@@ -14,20 +13,15 @@ class Verifications:
     @staticmethod
     @allure.step("Verify list of elements is equal to list of expected elements")
     def verify_lists_are_equals(actual, expected):
-        for i in range(len(actual)):
-            assert actual[i] == expected[i], f'Verify Equals Failed, Actual: {str(actual)} is not equal to Expected: {str(expected)}'
-            i += 1
-
+        Verifications.verify_equals(list(actual), list(expected))
 
     @staticmethod
     @allure.step("Verify there's an element from a list of elements that equal to expected and return that element")
     def verify_equals_from_list(elems, expected):
-        for i in range(0, len(elems)):
-            actual = elems[i].text
-            if actual == expected:
-                return elems[i]
-            else:
-                i += 1
+        for elem in elems:
+            if elem.text == expected:
+                return elem
+        raise AssertionError(f'No element with the text: {expected}')
 
     @staticmethod
     @allure.step("Verify element is displayed")
@@ -68,9 +62,4 @@ class Verifications:
     @staticmethod
     @allure.step("Verify web element is exist")
     def is_exist(elem: WebElement):
-        assert elem, f'Verify web element is exist failed, Element: {elem.text} is not exist'
-
-
-
-
-
+        assert elem is not None, 'Verify web element is exist failed, the element does not exist'

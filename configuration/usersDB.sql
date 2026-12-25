@@ -16,4 +16,4 @@ insert into UsersFinalProjectAut values(3, 'admin', 'admin', 'correct');
 insert into UsersFinalProjectAut values(4, 'test3', '123abc', 'king');
 
 
-SELECT * FROM automationtestspython.usersfinalprojectaut;
+SELECT * FROM automationtestspython.UsersFinalProjectAut;

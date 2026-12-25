@@ -1,0 +1,15 @@
+{
+  "name": "test-automation-final-project",
+  "private": true,
+  "description": "Allure 3 report generator for the Python tests",
+  "scripts": {
+    "report": "allure generate allure-output && allure open allure-report-3",
+    "report:generate": "allure generate allure-output"
+  },
+  "devDependencies": {
+    "allure": "3.34.1"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

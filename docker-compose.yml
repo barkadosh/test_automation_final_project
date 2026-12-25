@@ -1,0 +1,23 @@
+# The systems under test: Grafana for the API and web tests, MySQL for the DB test
+services:
+  grafana:
+    image: grafana/grafana:13.4.1
+    ports: ["3000:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 3s
+      retries: 30
+
+  mysql:
+    image: mysql:26.10.0
+    ports: ["3306:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${AUT_DBPASSWORD:-local-only}
+      MYSQL_DATABASE: automationtestspython
+    volumes:
+      - ./configuration/usersDB.sql:/docker-entrypoint-initdb.d/usersDB.sql:ro
+    healthcheck:
+      # TCP on purpose: the temporary server that runs the init script listens only on the socket
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 3s
+      retries: 40

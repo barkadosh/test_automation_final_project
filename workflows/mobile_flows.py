@@ -7,8 +7,8 @@ from extensions.mobile_actions import MobileActions
 import utilities.manage_pages as page
 from extensions.verifications import Verifications
 from test_cases import conftest as conf
-from utilities.common_ops import get_data, wait, get_current_date, get_current_hour
-from utilities.enums import For, Direction
+from utilities.common_ops import get_data, wait, get_current_date
+from utilities.enums import For
 
 
 class MobileFlows:
@@ -73,12 +73,22 @@ class MobileFlows:
         MobileActions.tap(page.mobile_save.get_confirm_delete())
 
     @staticmethod
+    @allure.step('Delete all the saved transactions')
+    def delete_all_saved_trans():
+        conf.driver.implicitly_wait(2)  # The list is usually empty, don't wait the full time for it
+        try:
+            while page.mobile_save.get_delete_buttons():
+                MobileFlows.delete_saved_trans()
+        finally:
+            conf.driver.implicitly_wait(int(get_data('WaitTime')))
+
+    @staticmethod
     @allure.step('Verify saved transaction is deleted')
     def verify_trans_is_deleted(repayment_amount):
         repayments = page.mobile_save.get_repayment_list()
         for repayment in repayments:
-            if repayment == repayment_amount:
-                Verifications.is_not_displayed(page.mobile_save.get_repayment())
+            if repayment.text == '£' + repayment_amount:
+                Verifications.is_not_displayed(repayment)
 
     # Fix structure like current and trans time flows!!!!!!!!
     @staticmethod

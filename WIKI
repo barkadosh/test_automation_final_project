@@ -1,17 +1,15 @@
 ** Grafana **
-# Install grafana : https://grafana.com/grafana/download?platform=windows&edition=oss
-# Version - 9.3.2
-# Start grafana server:
-C:\Automation\grafana-9.3.2.windows-amd64\grafana-9.3.2\bin\grafana-server.exe
-cello PC: C:\Users\BarKadosh-Cello\PycharmProjects\grafana\grafana-9.3.2.windows-amd64\grafana-9.3.2\bin\grafana-server.exe
+# Version - 13.4.1, runs in Docker together with MySQL (docker-compose.yml)
+# Install Docker Desktop: https://www.docker.com/products/docker-desktop/
+# Start grafana server: docker compose up -d
+# Reset it: docker compose down -v
 Grafana local host: http://localhost:3000/login
 
 1. pytest - pip install pytest
 
 2. selenium - pip install selenium
 
-3. Driver manager - pip install webdriver-manager
-DriverManager - https://github.com/SergeyPirogov/webdriver_manager
+3. Driver manager - built into Selenium 4 (Selenium Manager), nothing to install
 
 4. To fix project so we can view all functions with "driver." -
 File -> Settings -> Project: test_automation_final... -> Project Structure ->click on venv\Lib\site-packages ->
@@ -21,11 +19,10 @@ click on "Mark as:" Sources (blue folder) -> Click x on Excluded folders -> appl
 
 5. Smart assertions plugin - pip install smart-assertions
 
-6. Allure reports - https://github.com/allure-framework/allure2
-download from releases: https://github.com/allure-framework/allure2/releases the zip file on the automation proj
-install: pip install allure-pytest
-To run: python -m pytest test_web.py --alluredir=../allure-results
-To open report: allure serve allure-results
+6. Allure 3 reports - https://allurereport.org/docs/v3/
+install: pip install allure-pytest, npm install (needs Node.js 22.18 or newer)
+To run (from the project folder): python -m pytest test_cases/test_web.py --alluredir=allure-output
+To open report: npm run report
 **html reports: pip install pytest-html (*cause incompatibility problem with the latest pytest version!)
 to run: python -m pytest test_web.py -s -v --html=Reports/my_report.html --capture=tee-sys
 
@@ -33,10 +30,11 @@ to run: python -m pytest test_web.py -s -v --html=Reports/my_report.html --captu
 Login: https://auth.applitools.com/users/login? (github)
 
 8. Appium - app download -https://atidcollege.co.il/downloads/APKs/ukMortgageCalc.apk
-Appium studio download - https://digital.ai/products/continuous-testing/
+Appium server: npm install -g appium, appium driver install uiautomator2
+To run: appium --port 4730 --base-path /wd/hub
 
 9. Electron app download - https://atidcollege.co.il/downloads/electron/TodoList-Setup.exe
-download driver: https://atidcollege.co.il/downloads/electron/electrondriver-v3.1.2-win32-x64.zip
+download driver: https://github.com/electron/electron/releases/download/v9.1.1/chromedriver-v9.1.1-win32-x64.zip (the app is built with Electron 9.1.1)
 *Location: C:\Users\barka\AppData\Local\Programs\todolist
 
 10.Desktop apps:
@@ -48,7 +46,7 @@ Find AUMID of a desktop app (that allow it)
     * Run Windows PowerShell
     * Run command: Get-StartApps
     * Copy relevant AUMID for relevant app
-# Run the WinAppDriver.exe - WIN-key+R: C:\Program Files (x86)\Windows Application Driver\WinAppDriver.exe
+# Selenium 4 can't talk to WinAppDriver directly, Appium starts it: appium driver install windows, then run: appium
 # Inspect Elements:
  On laptop cello app: WIN-key+R: C:\Program Files (x86)\Windows Kits\10\bin\10.0.19041.0\x64\inspect.exe
  My laptop - C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x86\inspect.exe
@@ -76,12 +74,12 @@ mysql-connector-python
 Cron schedular: https://plumsail.com/sharepoint-workflow-scheduler/docs/advanced-schedule-cron-syntax/
 # Execution dependency - job > Configure > Build after other projects are built
  >> set the name of the other job this job is dependent on
-# Set up allure:
--Dashboard > Manage Jenkins > Plugin Manager > Search allure > download
-> restart jenkins (in cmd "Ctrl+c" + run jenkins start command again > refresh to browser
-- job > Configure > add in python command "--alluredir=../allure-results"
-- Post-build Actions > Allure Report
--Dashboard > Manage Jenkins > Global Tool Configuration > Allure Commandline > set path to Allure installation directory
+# Set up allure 3 (needs Node.js 22.18 or newer on the Jenkins machine):
+- job > Configure > add in python command "--alluredir=allure-output"
+- job > Configure > add a build step after it: npm ci && npm run report:generate
+- Dashboard > Manage Jenkins > Plugins > install "HTML Publisher"
+- Post-build Actions > Publish HTML reports > directory: allure-report-3
+# Set the secrets as environment variables of the job: AUT_DBPASSWORD, AUT_APPLITOOLSAPI
 # Parallel Executions - set the Build periodically to the same time in all the jobs
 # Build with Parameters
 - Download plugin: Parameterized Scheduler

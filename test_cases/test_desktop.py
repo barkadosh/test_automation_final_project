@@ -1,15 +1,13 @@
-import time
-
 import allure
-
 import pytest
+
 from extensions.verifications import Verifications
 from workflows.desktop_flows import DesktopFlows
 
-# To run winappdriver:  WIN-key+R: C:\Program Files (x86)\Windows Application Driver\WinAppDriver.exe
-# python -m pytest test_desktop.py -s -v --alluredir=../allure-results
+# To run: start Appium (it starts WinAppDriver by itself): appium
+# python -m pytest test_desktop.py -s -v --alluredir=allure-output
 
-# This test cases test the functionality of a uk Mortgage Calculator app
+# This test cases test the functionality of a Windows Calculator app
 @pytest.mark.usefixtures('init_desktop_driver')
 class TestDesktopApp:
     @allure.title("TC01: Adding 2 numbers")
@@ -57,7 +55,7 @@ class TestDesktopApp:
         DesktopFlows.clear_flow()
         Verifications.is_exist(DesktopFlows.clear_history())
 
-    def teardown_methode(self):
+    def teardown_method(self):
         DesktopFlows.clear_flow()
 
 

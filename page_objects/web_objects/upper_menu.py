@@ -1,28 +1,27 @@
 from selenium.webdriver.common.by import By
 
-general_breadcrumbs = (By.LINK_TEXT, "General")
-home_breadcrumbs = (By.LINK_TEXT, "Home")
-panel = (By.CSS_SELECTOR, "[aria-label='Add panel']")
-dashboard_settings = (By.CSS_SELECTOR, "[aria-label='Dashboard settings']")
-cycle_view = (By.CSS_SELECTOR, "[aria-label='Cycle view mode']")
+home = (By.CSS_SELECTOR, "a[title='Home']")
+search = (By.XPATH, "//header//button[contains(., 'Search')]")
+quick_add = (By.CSS_SELECTOR, "[data-testid='data-testid Quick add button']")
+help = (By.CSS_SELECTOR, "button[aria-label='Help']")
+profile = (By.CSS_SELECTOR, "button[aria-label='Profile']")
 
 
 class UpperMenuPage:
-
     def __init__(self, driver):
         self.driver = driver
 
-    def get_general_breadcrumbs(self):
-        return self.driver.find_element(general_breadcrumbs[0], general_breadcrumbs[1])
+    def get_home(self):
+        return self.driver.find_element(home[0], home[1])
 
-    def get_home_breadcrumbs(self):
-        return self.driver.find_element(home_breadcrumbs[0], home_breadcrumbs[1])
+    def get_search(self):
+        return self.driver.find_element(search[0], search[1])
 
-    def get_panel(self):
-        return self.driver.find_element(panel[0], panel[1])
+    def get_quick_add(self):
+        return self.driver.find_element(quick_add[0], quick_add[1])
 
-    def get_dashboard_settings(self):
-        return self.driver.find_element(dashboard_settings[0], dashboard_settings[1])
+    def get_help(self):
+        return self.driver.find_element(help[0], help[1])
 
-    def get_cycle_view(self):
-        return self.driver.find_element(cycle_view[0], cycle_view[1])
+    def get_profile(self):
+        return self.driver.find_element(profile[0], profile[1])

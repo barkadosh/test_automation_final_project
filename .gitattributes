@@ -1,0 +1,4 @@
+# Keep generated reports out of the GitHub language statistics
+allure-report/** linguist-generated
+allure-results/** linguist-generated
+get-pip.py linguist-vendored

@@ -1,5 +1,4 @@
 import allure
-import pytest
 
 import page_objects.web_objects.main_page as main
 import page_objects.web_objects.server_admin_page
@@ -9,7 +8,9 @@ import page_objects.web_objects.dashboards_browse_page
 from extensions.ui_actions import UiActions
 import utilities.manage_pages as page
 from extensions.verifications import Verifications
-from utilities.common_ops import wait, wait_for_element_text, get_data, read_csv
+from test_cases import conftest as conf
+from utilities.common_ops import (wait, wait_for_element_text, retry_when_stale, wait_for_number_of_elements,
+                                  wait_until_gone, get_data, get_path, read_csv)
 from utilities.enums import For
 
 
@@ -26,7 +27,8 @@ class WebFlows:
     @staticmethod
     @allure.step("Verify Grafana title flow")
     def verify_grafana_title(expected: str):
-        wait(For.ELEMENT_EXIST, main.main_title)
+        # The home page is rendered more than once after the login
+        wait_for_element_text(For.ELEMENT_TEXT_PRESENT, main.main_title, expected)
         actual = page.web_main.get_main_title().text
         Verifications.verify_equals(actual, expected)
 
@@ -34,31 +36,32 @@ class WebFlows:
     @staticmethod
     @allure.step("Verify displayed upper menu buttons using smart assertions flow")
     def verify_menu_buttons_flow_smart_assertions():
-        elems = [page.web_upper_menu.get_general_breadcrumbs(),
-                 page.web_upper_menu.get_home_breadcrumbs(),
-                 page.web_upper_menu.get_panel(),
-                 page.web_upper_menu.get_dashboard_settings(),
-                 page.web_upper_menu.get_cycle_view()]
+        elems = [page.web_upper_menu.get_home(),
+                 page.web_upper_menu.get_search(),
+                 page.web_upper_menu.get_quick_add(),
+                 page.web_upper_menu.get_help(),
+                 page.web_upper_menu.get_profile()]
         Verifications.soft_assert(elems)
 
     # Verify Menu Buttons Flow Soft Using My Implementation
     @staticmethod
     @allure.step("Verify displayed upper menu buttons using my implementation flow")
     def verify_menu_buttons_flow():
-        elems = [page.web_upper_menu.get_general_breadcrumbs(),
-                 page.web_upper_menu.get_home_breadcrumbs(),
-                 page.web_upper_menu.get_panel(),
-                 page.web_upper_menu.get_dashboard_settings(),
-                 page.web_upper_menu.get_cycle_view()]
+        elems = [page.web_upper_menu.get_home(),
+                 page.web_upper_menu.get_search(),
+                 page.web_upper_menu.get_quick_add(),
+                 page.web_upper_menu.get_help(),
+                 page.web_upper_menu.get_profile()]
         Verifications.soft_displayed(elems)
 
     ###################### Flows related to creating and managing users ######################
     @staticmethod
     @allure.step("Go to users page flow")
     def open_users_page():
-        elem1 = page.web_side_menu_nav.get_server_admin_nav()
-        elem2 = page.web_server_admin_popup_menu.get_users_nav()
-        UiActions.mouse_hover(elem1, elem2)
+        UiActions.click(page.web_side_menu_nav.get_administration_nav())
+        UiActions.click(page.web_server_admin_popup_menu.get_access_nav())
+        UiActions.click(page.web_server_admin_popup_menu.get_users_nav())
+        wait(For.ELEMENT_TO_BE_CLICKABLE, page_objects.web_objects.server_admin_page.new_user)
 
     @staticmethod
     @allure.step("Create new users flow")
@@ -69,17 +72,17 @@ class WebFlows:
         UiActions.update_text(page.web_server_admin_new_user.get_username(), user)
         UiActions.update_text(page.web_server_admin_new_user.get_password(), password)
         UiActions.click(page.web_server_admin_new_user.get_create_user())
+        # Grafana redirects to the page of the new user, leaving before that would bring us back to it
+        wait(For.ELEMENT_DISPLAYED, page_objects.web_objects.server_admin_page.delete)
 
     @staticmethod
     @allure.step("Verify numbers of users in users table flow")
     def verify_number_of_users(number):
-        if number > 0:
-            wait(For.ELEMENT_DISPLAYED, page_objects.web_objects.server_admin_page.users_list)
-            Verifications.verify_number_of_elements(page.web_server_admin.get_users_list(), number)
-        elif number == 0:
-            Verifications.verify_number_of_elements(page.web_server_admin.get_users_list(), number)
-        else:
-            raise Exception("Non legal number, please provide number higher or equal to 0")
+        if number < 0:
+            raise ValueError("Non legal number, please provide number higher or equal to 0")
+        # The table is updated a moment after a search or a delete
+        wait_for_number_of_elements(page.web_server_admin.get_users_list, number)
+        Verifications.verify_number_of_elements(page.web_server_admin.get_users_list(), number)
 
     @staticmethod
     @allure.step("Search users in users table flow")
@@ -108,37 +111,40 @@ class WebFlows:
     @staticmethod
     @allure.step("Open create dashboard page")
     def open_create_dashboard_page():
-        elem1 = page.web_side_menu_nav.get_dashboards_nav()
-        UiActions.mouse_hover_element(elem1)
-        elem2 = page.web_dashboards_popups_menus.get_new_dashboard()
-        UiActions.mouse_hover_tooltip(elem2)
+        UiActions.click(page.web_side_menu_nav.get_dashboards_nav())
+        UiActions.click(page.web_dashboards_popups_menus.get_new_button())
+        UiActions.click(page.web_dashboards_popups_menus.get_new_dashboard())
 
     @staticmethod
     @allure.step("Add settings and create new panel dashboard")
     def create_dashboard_changed_settings():
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_new_panel())
-        UiActions.clear(page.web_dashboards_new_dashboard_page.get_add_dashboard_title())
-        UiActions.update_text(page.web_dashboards_new_dashboard_page.get_add_dashboard_title(), 'Test')
-        UiActions.update_text(page.web_dashboards_new_dashboard_page.get_add_dashboard_description(),
-                              'This is a test dashboard')
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_add_link())
-        UiActions.update_text(page.web_dashboards_new_dashboard_page.get_link_title(), 'Test Link')
-        UiActions.update_text(page.web_dashboards_new_dashboard_page.get_link_url(),
-                              'https://noc.co.il/')
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_save_url())
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_table_mode())
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_placement_right())
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_time_zone())
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_browser_time())
-        UiActions.scroll_to_element(page.web_dashboards_new_dashboard_page.get_line_width_slider())
-        UiActions.drag_element_by_coordinates(page.web_dashboards_new_dashboard_page.get_line_width_slider(), 150, 0)
-        UiActions.drag_element_by_coordinates(page.web_dashboards_new_dashboard_page.get_fill_opacity_slider(), 150, 0)
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_apply_dashboard())
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_save_dashboard())
-        UiActions.clear(page.web_dashboards_new_dashboard_page.get_add_dashboard_name())
-        UiActions.update_text(page.web_dashboards_new_dashboard_page.get_add_dashboard_name(),
-                              get_data("dashboard_name"))
-        UiActions.click(page.web_dashboards_new_dashboard_page.get_save_new_dashboard())
+        new_page = page.web_dashboards_new_dashboard_page
+        UiActions.click(new_page.get_custom_grid())
+        UiActions.click(new_page.get_new_panel())
+        UiActions.click(new_page.get_configure_panel())
+        UiActions.click(new_page.get_all_visualizations())
+        UiActions.click(new_page.get_time_series())
+        UiActions.replace_text(new_page.get_panel_title(), 'Test')
+        UiActions.update_text(new_page.get_panel_description(), 'This is a test dashboard')
+        UiActions.click(new_page.get_panel_links())
+        UiActions.click(new_page.get_add_link())
+        UiActions.click(new_page.get_link_title())
+        UiActions.update_text(new_page.get_link_title(), 'Test Link')
+        UiActions.click(new_page.get_link_url())
+        UiActions.update_text(new_page.get_link_url(), 'https://noc.co.il/')
+        UiActions.click(new_page.get_save_link())
+        UiActions.click(new_page.get_table_mode())
+        UiActions.click(new_page.get_placement_right())
+        UiActions.update_text(new_page.get_time_zone(), 'Browser')
+        UiActions.click(new_page.get_browser_time())
+        UiActions.scroll_to_element(new_page.get_line_width_slider())
+        UiActions.drag_element_by_coordinates(new_page.get_line_width_slider(), 100, 0)
+        UiActions.scroll_to_element(new_page.get_fill_opacity_slider())
+        UiActions.drag_element_by_coordinates(new_page.get_fill_opacity_slider(), 100, 0)
+        UiActions.click(new_page.get_back_to_dashboard())
+        UiActions.click(new_page.get_save_dashboard())
+        UiActions.replace_text(new_page.get_dashboard_name_field(), get_data("dashboard_name"))
+        UiActions.click(new_page.get_save_new_dashboard())
 
     @staticmethod
     @allure.step("Verify the new dashboard was created by name and title")
@@ -156,64 +162,60 @@ class WebFlows:
         UiActions.click(page.web_side_menu_nav.get_dashboards_nav())
 
     # This function search in the dashboard list the expected dashboard and open it,
-    # if the dashboard not exist it report it to the log
+    # if the dashboard not exist the test fails
     @staticmethod
     @allure.step("Open Dashboard's board")
     def open_a_dashboard_board():
-        UiActions.click(page.web_dashboards_browse_page.get_collapse_folder())
-        elems = page.web_dashboards_browse_page.get_dashboards_names()
-        expected = get_data("dashboard_name")
-        try:
-            elem_dashboard = Verifications.verify_equals_from_list(elems, expected)
-            UiActions.click(elem_dashboard)
-        except Exception as e:
-            print(f"This dashboard doesn't exist, error: {e}")
-            pytest.fail()
+        name = get_data("dashboard_name")
+        retry_when_stale(lambda: UiActions.click(page.web_dashboards_browse_page.get_dashboard_by_name(name)))
 
     @staticmethod
-    @allure.step("Mark dashboard as favorite and verify it appear's in the stared popup menu")
+    @allure.step("Mark dashboard as favorite and verify it appear's in the starred page")
     def favorite_a_dashboard_and_verify():
         UiActions.click(page.web_dashboards_browse_page.get_favorite_button())
-        UiActions.click_and_hold(page.web_side_menu_nav.get_starred_nav())
-        actual = page.web_dashboards_popups_menus.get_stared_dashboard().text
+        UiActions.click(page.web_side_menu_nav.get_starred_nav())
         expected = get_data("dashboard_name")
-        Verifications.verify_equals(actual, expected)
+        retry_when_stale(lambda: Verifications.is_displayed(
+            page.web_dashboards_browse_page.get_dashboard_by_name(expected)))
 
     @staticmethod
-    @allure.step("Mark dashboard as favorite and verify it appear's in the stared popup menu")
+    @allure.step("Open a dashboard from the starred dashboards page")
     def open_starred_dashboard():
-        elem1 = page.web_side_menu_nav.get_starred_nav()
-        UiActions.mouse_hover_element(elem1)
-        elem2 = page.web_side_menu_nav.get_starred_dashboard()
-        UiActions.mouse_hover_tooltip(elem2)
+        UiActions.click(page.web_side_menu_nav.get_starred_nav())
+        WebFlows.open_a_dashboard_board()
 
     @staticmethod
     @allure.step("Change dashboard position in page and save")
     def change_dashboard_position():
-        UiActions.drag_element_by_coordinates(page.web_dashboards_browse_page.get_panel_title_bar(), 300, 0)
-        UiActions.click(page.web_dashboards_browse_page.get_save_dashboard())
-        UiActions.click(page.web_dashboards_browse_page.get_modal_save_dashboard())
+        browse_page = page.web_dashboards_browse_page
+        UiActions.click(browse_page.get_edit_button())
+        x_before = browse_page.get_panel_title_bar().rect['x']
+        UiActions.drag_element_by_coordinates(browse_page.get_panel_title_bar(), 400, 0)
+        UiActions.click(browse_page.get_save_dashboard())
+        UiActions.click(browse_page.get_modal_save_dashboard())
+        # After the save Grafana offers to edit again
+        wait_until_gone(page_objects.web_objects.dashboards_browse_page.modal_save_dashboard)
+        conf.driver.refresh()
+        x_after = browse_page.get_panel_title_bar().rect['x']
+        assert x_after > x_before, f'The panel did not move, position before: {x_before}, after: {x_after}'
 
     @staticmethod
     @allure.step("Search and check the checkbox of a dashboard")
     def search_and_check_dashboard():
-        UiActions.update_text(page.web_dashboards_browse_page.get_search_bar(), get_data("dashboard_name"))
-        wait(For.ELEMENT_TO_BE_CLICKABLE, page_objects.web_objects.dashboards_browse_page.dashboard_checkbox)
-        UiActions.click(page.web_dashboards_browse_page.get_dashboard_checkbox())
-
+        name = get_data("dashboard_name")
+        UiActions.update_text(page.web_dashboards_browse_page.get_search_bar(), name)
+        retry_when_stale(lambda: UiActions.click(page.web_dashboards_browse_page.get_dashboard_checkbox(name)))
 
     @staticmethod
     @allure.step("Delete a dashboard")
     def delete_dashboard():
         UiActions.click(page.web_dashboards_browse_page.get_delete_button())
+        UiActions.update_text(page.web_dashboards_browse_page.get_confirm_delete_input(), 'Delete')
         UiActions.click(page.web_dashboards_browse_page.get_approve_delete_button())
+        wait_for_number_of_elements(page.web_dashboards_browse_page.get_dashboards_names, 0)
+        Verifications.verify_number_of_elements(page.web_dashboards_browse_page.get_dashboards_names(), 0)
 
 
 
 # Parameters for "TC04: Filter the users list" from test_web.py, imported from Users_CSV File
-data = read_csv(get_data('Users_CSV'))
-users_testdata = [
-    (data[0][0], data[0][1]),
-    (data[1][0], data[1][1]),
-    (data[2][0], data[2][1])
-]
+users_testdata = [(user, count) for user, count in read_csv(get_path('Users_CSV'))]
