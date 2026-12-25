@@ -84,6 +84,10 @@ def init_mobile_driver(request):
     globals()['mobile_size'] = driver.get_window_size()
     request.cls.mobile_size = globals()['mobile_size']
     init_mobile_pages()
+    if get_data('Mobile_Device').lower() == 'android':
+        # Imported here because the flows import this module
+        from PageObject.Android.mobile_flows import MobileFlows
+        MobileFlows.close_startup_messages()
     yield
     driver.quit()
     globals()['driver'] = None

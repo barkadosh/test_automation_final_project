@@ -14,6 +14,19 @@ from utilities.enums import For
 class MobileFlows:
 
     @staticmethod
+    @allure.step('Close the messages Android shows when the app starts')
+    def close_startup_messages():
+        conf.driver.implicitly_wait(3)  # Most devices show no message, don't wait the full time for it
+        try:
+            for _ in range(2):  # Permissions screen and "built for an older version" alert
+                buttons = page.mobile_calculator.get_startup_messages()
+                if not buttons:
+                    break
+                MobileActions.click(buttons[0])
+        finally:
+            conf.driver.implicitly_wait(int(get_data('WaitTime')))
+
+    @staticmethod
     @allure.step('Fill in mortgage details flow')
     def mortgage_flow(amount, term, rate, save):
         MobileActions.update_text(page.mobile_calculator.get_amount(), amount)

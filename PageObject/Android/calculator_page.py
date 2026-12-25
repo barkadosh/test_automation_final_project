@@ -20,6 +20,11 @@ class CalculatorPage:
     def get_alrt_msg_ok(self):
         return self.driver.find_element(alrt_msg_ok[0], alrt_msg_ok[1])
 
+    # Android shows these messages over the app when it was built for an older version
+    def get_startup_messages(self):
+        return (self.driver.find_elements(approve_notif[0], approve_notif[1])
+                or self.driver.find_elements(alrt_msg_ok[0], alrt_msg_ok[1]))
+
     def get_amount(self):
         return self.driver.find_element(amount[0], amount[1])
 
