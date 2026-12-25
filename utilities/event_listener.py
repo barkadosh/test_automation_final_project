@@ -1,3 +1,4 @@
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.support.events import AbstractEventListener
 
 from utilities.hide_passwords import HIDDEN, hide_login
@@ -33,19 +34,24 @@ class EventListener(AbstractEventListener):
     def after_find(self, by, value, driver):
         print("After Find Element", value)
 
+    # The text to print for a field, without the logins
+    @staticmethod
+    def get_field_value(element):
+        if element.tag_name != "input":
+            return element.text
+        if element.get_attribute("type") == "password":
+            return HIDDEN
+        return hide_login(element.get_attribute("value"))
+
     def before_change_value_of(self, element, driver):
-        if element.tag_name == "input":
-            is_password = element.get_attribute("type") == "password"
-            print("Before Change Value ", HIDDEN if is_password else hide_login(element.get_attribute("value")))
-        else:
-            print("Before Change Value ", element.text)
+        print("Before Change Value ", self.get_field_value(element))
 
     def after_change_value_of(self, element, driver):
-        if element.tag_name == "input":
-            is_password = element.get_attribute("type") == "password"
-            print("After Change Value ", HIDDEN if is_password else hide_login(element.get_attribute("value")))
-        else:
-            print("After Change Value ", element.text)
+        try:
+            print("After Change Value ", self.get_field_value(element))
+        except StaleElementReferenceException:
+            # The value was changed. The iOS wheel is found by its value, so the old element doesn't exist anymore
+            print("After Change Value  (the element was replaced)")
 
     def before_click(self, element, driver):
         # Only web inputs have a "value", mobile and desktop elements fail when asked for it
