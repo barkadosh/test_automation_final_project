@@ -109,6 +109,8 @@ jobs:
       AUT_MOBILE_DEVICE: ios
       AUT_IOS_SIMULATOR: iPhone 17
       AUT_IOS_VERSION: "26.5"
+      # The simulator is slow right after it starts, a screen can take more than the usual 10 seconds to open
+      AUT_WAITTIME: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
