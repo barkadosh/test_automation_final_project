@@ -1,20 +1,33 @@
 name: Tests
+run-name: ${{ inputs.platform && format('Tests - {0}', inputs.platform) || '' }}
 
 on:
   push:
     branches: [master]
   pull_request:
+  # Actions > Tests > Run workflow
   workflow_dispatch:
+    inputs:
+      platform:
+        description: The app or system to test
+        type: choice
+        default: All
+        options: [All, Web, Android, iOS, DB, API, Electron]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'All' }}
   cancel-in-progress: true
+
+# The tests read it (Platform in data.xml) and run only the chosen part. A push runs everything
+env:
+  AUT_PLATFORM: ${{ inputs.platform || 'All' }}
 
 jobs:
   web-api-db:
+    if: ${{ contains(fromJSON('["All", "Web", "DB", "API"]'), inputs.platform || 'All') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -53,6 +66,7 @@ jobs:
           path: allure-report-3
 
   android:
+    if: ${{ contains(fromJSON('["All", "Android"]'), inputs.platform || 'All') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -103,6 +117,7 @@ jobs:
             appium.log
 
   ios:
+    if: ${{ contains(fromJSON('["All", "iOS"]'), inputs.platform || 'All') }}
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -152,10 +167,58 @@ jobs:
             allure-report-3
             appium.log
 
+  electron:
+    if: ${{ contains(fromJSON('["All", "Electron"]'), inputs.platform || 'All') }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: pip install -r requirements.txt
+      - run: npm ci
+      - name: Install the ToDo list app
+        timeout-minutes: 5
+        run: |
+          Start-Process Apps\TodoList-Setup.exe -ArgumentList '/S' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\todolist\Todolist.exe"
+          if (-not (Test-Path $app)) { throw "The app was not installed in $app" }
+          "AUT_ELECTRON_APP=$app" >> $env:GITHUB_ENV
+      - name: Download the driver of Electron 9.1.1
+        run: |
+          $zip = "$env:RUNNER_TEMP\electrondriver.zip"
+          Invoke-WebRequest https://github.com/electron/electron/releases/download/v9.1.1/chromedriver-v9.1.1-win32-x64.zip -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne '05b8acd581d77bad0e8f31aae6d6010e633bde95ced3c7b0368301d665c1dd9e') { throw "Unexpected file: $hash" }
+          Expand-Archive $zip "$env:RUNNER_TEMP\electrondriver"
+          "AUT_ELECTRON_DRIVER=$env:RUNNER_TEMP\electrondriver\chromedriver.exe" >> $env:GITHUB_ENV
+      - run: pytest test_cases/test_electron.py --alluredir=allure-output
+      - name: Allure 3 report
+        if: always()
+        run: npm run report:generate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-electron
+          path: allure-output
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: allure-electron
+          path: allure-report-3
+
+  # Only a run of all the platforms is published, a report of one platform is in the artifacts of its run.
   # The online report doesn't wait for iOS, a free Mac can take a long time to get
   report:
-    needs: [web-api-db, android]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
+    needs: [web-api-db, android, electron]
+    if: ${{ !cancelled() && (inputs.platform || 'All') == 'All' && github.ref == 'refs/heads/master' }}
     permissions:
       contents: read
       pages: write
@@ -167,7 +230,7 @@ jobs:
   # Publishes the report again, with the iOS results
   report-with-ios:
     needs: [report, ios]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
+    if: ${{ !cancelled() && (inputs.platform || 'All') == 'All' && github.ref == 'refs/heads/master' }}
     permissions:
       contents: read
       pages: write

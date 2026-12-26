@@ -5,6 +5,7 @@
 
     <!--General -->
     <WaitTime>10</WaitTime>
+    <Platform>all</Platform>    <!-- The tests to run: all / web / api / db / android / ios / electron / windows -->
     <ScreenshotPath>allure-screen-shots</ScreenshotPath>
     <Open_Report>yes</Open_Report>    <!-- yes/no. Build the allure report and open it in the browser at the end of every run -->
 

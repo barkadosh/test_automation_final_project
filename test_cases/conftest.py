@@ -23,6 +23,10 @@ from utilities.manage_pages.electron import init_electron_pages
 from utilities.manage_pages.mobile import init_mobile_pages
 from utilities.manage_pages.web import init_web_pages
 
+# The values of Platform (AUT_PLATFORM), and the group of each one in the allure report
+PLATFORMS = {'all': None, 'web': 'Web', 'api': 'API', 'db': 'Database', 'android': 'Android', 'ios': 'iOS',
+             'electron': 'Electron', 'windows': 'Windows'}
+
 driver = None
 mobile_size = None
 db_connector = None
@@ -31,13 +35,19 @@ db_connector = None
 ###########################################
 # Function Name: pytest_configure
 # Function Description: Every run saves its allure results, also from the green arrow of PyCharm. Without --alluredir
-# the results of the previous run are deleted, so the report shows only the last run. The passwords are hidden
+# the results of the previous run are deleted, so the report shows only the last run. The passwords are hidden.
+# When the chosen Platform is a mobile one, the mobile tests use its device
 ###########################################
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config):
     if not config.option.allure_report_dir and not config.option.collectonly:
         config.option.allure_report_dir = str(ALLURE_RESULTS)
         config.option.clean_alluredir = True
+    platform = get_data('Platform').lower()
+    if platform not in PLATFORMS:
+        raise pytest.UsageError(f'Unrecognized AUT_PLATFORM: {platform}. Choose one of: {", ".join(PLATFORMS)}')
+    if platform in ('android', 'ios'):
+        os.environ['AUT_MOBILE_DEVICE'] = platform
     allure_commons.plugin_manager.register(HidePasswords(), 'hide_passwords')
 
 
@@ -383,9 +393,10 @@ def pytest_exception_interact(node, call, report):
 # Function Name: pytest_collection_modifyitems
 # Function Description: This function groups the tests in the allure report by platform (parentSuite) and by the tested
 # part (suite), see groupBy in allurerc.mjs. The mobile tests are under Android or iOS, by the device of the run.
-# A new test class that is not in the list is displayed under test_cases
+# A new test class that is not in the list is displayed under test_cases.
+# With Platform (AUT_PLATFORM) set, only the tests of that platform run
 ###########################################
-def pytest_collection_modifyitems(items):
+def pytest_collection_modifyitems(config, items):
     mobile = get_mobile_platform()
     groups = {
         'TestApi': ('API', 'Grafana teams'),
@@ -402,6 +413,11 @@ def pytest_collection_modifyitems(items):
         if group:
             item.add_marker(pytest.mark.allure_label(group[0], label_type='parentSuite'))
             item.add_marker(pytest.mark.allure_label(group[1], label_type='suite'))
+    platform = PLATFORMS[get_data('Platform').lower()]
+    if platform:
+        chosen = [item for item in items if item.cls and groups.get(item.cls.__name__, ('',))[0] == platform]
+        config.hook.pytest_deselected(items=[item for item in items if item not in chosen])
+        items[:] = chosen
 
 
 ###########################################

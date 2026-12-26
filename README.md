@@ -116,6 +116,17 @@ Defaults are in `configuration/data.xml`. Any value can be overridden with an en
 named `AUT_` + the node name in upper case, for example `AUT_BROWSER=firefox` or `AUT_HEADLESS=yes`.
 Passwords and API keys belong only there. The visual test is skipped when `AUT_APPLITOOLSAPI` is not set.
 
+# Choosing what to test
+`AUT_PLATFORM` chooses the app or system: `all` (default), `web`, `api`, `db`, `android`, `ios`, `electron` or `windows`.
+For example, in PowerShell:
+
+```powershell
+$env:AUT_PLATFORM='api'; pytest
+```
+
+In GitHub, open [Actions > Tests](https://github.com/barkadosh/test_automation_final_project/actions/workflows/tests.yml),
+click **Run workflow** and choose the platform. The report of such a run is in its **Artifacts**.
+
 # Running each platform
 | Tests | Needs |
 |---|---|
@@ -140,10 +151,10 @@ real phone, or an emulator that is already open.
 `AUT_APPIUM_SERVER` if the Mac is another machine.
 
 # CI
-[GitHub Actions](.github/workflows/tests.yml) runs the API, DB, web, Android emulator and iOS simulator tests on every push to `master`
-and every pull request, and attaches the Allure reports to the run. The desktop, Electron and visual tests don't run there.
+[GitHub Actions](.github/workflows/tests.yml) runs the API, DB, web, Android emulator, iOS simulator and Electron tests on every push to `master`
+and every pull request, and attaches the Allure reports to the run. The desktop and visual tests don't run there.
 
-From `master` it also publishes one report of all the platforms to
+A run of all the platforms on `master` also publishes one report to
 [GitHub Pages](https://barkadosh.github.io/test_automation_final_project/), and publishes it again with the iOS results
 when they are ready. This needs Settings > Pages > Source: "GitHub Actions", once.
 
