@@ -1,16 +1,21 @@
 import time
 
 import allure
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.wait import WebDriverWait
 
 import utilities.manage_pages.electron as page
-from PageObject.base_page import UiActions
+from PageObject.base_page import UiActions, Verifications
+from test_cases import conftest as conf
+from utilities.common_ops import get_data
 
 
 class TaskConstants:
     FILTER_WAIT = 3  # seconds
     DELETE_WAIT = 0.5  # seconds
+    EMPTY_LIST_WAIT = 5  # seconds, the time the app has to remove the last task
     DRAG_OFFSET = (1331, 88.59)  # pixels
 
 
@@ -118,6 +123,19 @@ class TaskFlows:
         for x in range(TaskFlows.get_number_of_task_flow()):
             time.sleep(TaskConstants.DELETE_WAIT)
             UiActions.mouse_hover_tooltip(page.electron_task.get_delete_buttons()[0])
+
+    @staticmethod
+    @allure.step("Verify there are no tasks in the list")
+    def verify_no_tasks():
+        conf.driver.implicitly_wait(0)  # Looking for tasks in an empty list would wait the full time
+        try:
+            WebDriverWait(conf.driver, TaskConstants.EMPTY_LIST_WAIT).until(lambda _: not page.electron_task.get_tasks())
+        except TimeoutException:
+            pass  # The verification fails with the number of tasks that were left
+        finally:
+            tasks = page.electron_task.get_tasks()
+            conf.driver.implicitly_wait(int(get_data('WaitTime')))
+        Verifications.verify_number_of_elements(tasks, 0)
 
     @staticmethod
     @allure.step("Add task with color")

@@ -57,9 +57,10 @@ class TestElectron:
         Verifications.verify_equals(TaskFlows.get_number_of_task_flow(), 4)
 
     @allure.title("TC06: Delete tasks")
-    @allure.description("Delete all tasks in the list of a specific date")
+    @allure.description("Delete all tasks in the list of a specific date and verify the list is empty")
     def test_delete_tasks(self):
         TaskFlows.delete_all_tasks_flow()
+        TaskFlows.verify_no_tasks()
 
     @allure.title("TC07: Add a task with color")
     @allure.description("Create a task with color mark")
