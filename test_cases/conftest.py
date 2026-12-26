@@ -1,5 +1,6 @@
 import os
 
+import allure
 import allure_commons
 import pytest
 from appium import webdriver as appium_webdriver
@@ -385,7 +386,7 @@ def pytest_exception_interact(node, call, report):
 # A new test class that is not in the list is displayed under test_cases
 ###########################################
 def pytest_collection_modifyitems(items):
-    mobile = 'iOS' if get_data('Mobile_Device').lower() == 'ios' else 'Android'
+    mobile = get_mobile_platform()
     groups = {
         'TestApi': ('API', 'Grafana teams'),
         'TestWebDB': ('Database', 'Grafana login'),
@@ -401,6 +402,26 @@ def pytest_collection_modifyitems(items):
         if group:
             item.add_marker(pytest.mark.allure_label(group[0], label_type='parentSuite'))
             item.add_marker(pytest.mark.allure_label(group[1], label_type='suite'))
+
+
+###########################################
+# Function Name: get_mobile_platform
+# Function Description: This function returns the platform of the mobile tests in this run, Android or iOS
+###########################################
+def get_mobile_platform():
+    return 'iOS' if get_data('Mobile_Device').lower() == 'ios' else 'Android'
+
+
+###########################################
+# Function Name: pytest_runtest_setup
+# Function Description: This function adds the platform to every mobile test in the report. Without it, the report shows
+# the Android and the iOS runs of a test as one test that ran twice. It runs before the driver starts, so a test
+# has a platform also when the device didn't start
+###########################################
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_setup(item):
+    if {'init_mobile_driver', 'init_demo_app_driver'} & set(item.fixturenames):
+        allure.dynamic.parameter('Platform', get_mobile_platform())
 
 
 ###########################################

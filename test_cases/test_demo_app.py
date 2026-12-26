@@ -6,7 +6,6 @@ from PageObject.DemoApp.forms_page import DemoFormsConstants, DemoFormsFlows
 from PageObject.DemoApp.login_page import DemoLoginConstants, DemoLoginFlows
 from PageObject.DemoApp.main_page import DemoMainFlows
 from PageObject.DemoApp.swipe_page import DemoSwipeFlows
-from utilities.common_ops import get_data
 
 
 # python -m pytest test_demo_app.py -s -v --alluredir=allure-output
@@ -14,11 +13,6 @@ from utilities.common_ops import get_data
 # This test cases test the WebdriverIO demo app, the same tests run on Android and on iOS (Mobile_Device in data.xml)
 @pytest.mark.usefixtures('init_demo_app_driver')
 class TestDemoApp:
-    # Without it, the report shows the Android and the iOS runs of a test as one test that ran twice
-    @pytest.fixture(autouse=True)
-    def add_platform_to_report(self):
-        allure.dynamic.parameter('Platform', 'iOS' if get_data('Mobile_Device').lower() == 'ios' else 'Android')
-
     @allure.title('TC01: Login')
     @allure.description('This test logs in with a valid email and password')
     @pytest.mark.sanity
