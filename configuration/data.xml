@@ -32,10 +32,8 @@
     <IOS_Simulator></IOS_Simulator>          <!-- For example "iPhone 16". Empty = real iPhone. Needs Appium on a Mac -->
     <IOS_Version></IOS_Version>
     <Udid_ios></Udid_ios>
-    <IOS_App></IOS_App>                      <!-- Path to the .app (simulator) or .ipa (iPhone) build -->
     <App_Package>com.shivgadhia.android.ukMortgageCalc</App_Package>  <!-- For Android -->
     <App_Activity>.MainActivity</App_Activity> <!-- For Android -->
-    <Bundle_ID>com.shivgadhia.ukMortgageCalc</Bundle_ID>   <!-- For IOS -->
     <Appium_Server>http://localhost:4730/wd/hub</Appium_Server>  <!--  Changed to port 4730 from 4723 (Jenkins-for WinAppDriverService) -->
     <!--Demo app, the same version for Android and iOS: https://github.com/webdriverio/native-demo-app -->
     <Demo_Android_App>https://github.com/webdriverio/native-demo-app/releases/download/v2.2.0/android.wdio.native.app.v2.2.0.apk</Demo_Android_App>

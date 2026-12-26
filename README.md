@@ -9,7 +9,7 @@ This project covers:
 * API testing on a web service.
 * Data testing on MySQL Data Base.
 
-**[See the latest test report](https://barkadosh.github.io/test_automation_final_project/)** of the web, API, database, Android and iOS tests.
+**[See the latest test report](https://barkadosh.github.io/test_automation_final_project/)** of the web, API, database, Android, iOS and Electron tests.
 
 # Tools
 * Pycharm IDE
@@ -55,9 +55,10 @@ This project covers:
 PageObject/          One module for every page
   base_page.py       All the shared actions, one class for each kind: UiActions, MobileActions, APIActions,
                      DBActions and Verifications
-  Android/  iOS/     The mortgage calculator
   Web/  Electron/  Desktop/  API/  DB/
-  DemoApp/           Mobile app with the same pages for Android and iOS, an ...ElementsIOS class holds the differences
+  Mobile/            A folder for every app
+    MortgageCalc/    Android only
+    DemoApp/         The same pages for Android and iOS, an ...ElementsIOS class holds the different locators
 utilities/
   manage_pages/      Creates the page objects: web, mobile, demo_app, electron, desktop
 test_cases/          The tests and their fixtures (conftest.py), and the manual tests of the demo app
@@ -125,16 +126,19 @@ $env:AUT_PLATFORM='api'; pytest
 ```
 
 In GitHub, open [Actions > Tests](https://github.com/barkadosh/test_automation_final_project/actions/workflows/tests.yml),
-click **Run workflow** and choose the platform. The report of such a run is in its **Artifacts**.
+click **Run workflow** and choose the platform. The link to its report is in the **Summary** of the run.
+
+Every platform has an online report of its own, from the last time that only this platform ran
+(a link works after the first such run on `master`):
+[Web](https://barkadosh.github.io/test_automation_final_project/web/), [Android](https://barkadosh.github.io/test_automation_final_project/android/), [iOS](https://barkadosh.github.io/test_automation_final_project/ios/), [DB](https://barkadosh.github.io/test_automation_final_project/db/), [API](https://barkadosh.github.io/test_automation_final_project/api/), [Electron](https://barkadosh.github.io/test_automation_final_project/electron/).
 
 # Running each platform
 | Tests | Needs |
 |---|---|
 | `test_api.py`, `test_web.py` | Grafana 13.4.1 (Docker) |
 | `test_web_db.py` | Grafana and MySQL (Docker) |
-| `test_mobile.py`, `test_demo_app.py` on Android | `npm install -g appium`, `appium driver install uiautomator2`, `appium --port 4730 --base-path /wd/hub` |
-| `test_demo_app.py` on iOS | The same with the `xcuitest` driver, on a Mac with Xcode |
-| `test_mobile.py` on iOS | The same, and an iOS build of the mortgage app in `AUT_IOS_APP` (not included) |
+| `test_mobile.py` on Android | `npm install -g appium`, `appium driver install uiautomator2`, `appium --port 4730 --base-path /wd/hub` |
+| `test_mobile.py::TestDemoApp` on iOS | The same with the `xcuitest` driver, on a Mac with Xcode |
 | `test_electron.py` | Windows, the installed [app](Apps/TodoList-Setup.exe) and [electrondriver 9.1.1](https://github.com/electron/electron/releases/tag/v9.1.1) (`chromedriver-v9.1.1-win32-x64.zip`). Set their paths in `AUT_ELECTRON_APP` and `AUT_ELECTRON_DRIVER` |
 | `test_desktop.py` | Windows in developer mode, [WinAppDriver](https://github.com/microsoft/WinAppDriver/releases), `appium driver install windows`, `appium` |
 

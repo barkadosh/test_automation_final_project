@@ -98,7 +98,7 @@ jobs:
           script: |
             appium --port 4730 --base-path /wd/hub --log appium.log --log-no-colors > /dev/null 2>&1 &
             timeout 60 sh -c 'until curl -sf http://localhost:4730/wd/hub/status; do sleep 1; done'
-            pytest test_cases/test_mobile.py test_cases/test_demo_app.py --alluredir=allure-output
+            pytest test_cases/test_mobile.py --alluredir=allure-output
       - name: Allure 3 report
         if: always()
         run: npm run report:generate
@@ -149,7 +149,7 @@ jobs:
         run: |
           appium --port 4730 --base-path /wd/hub --keep-alive-timeout 1200 --log appium.log --log-no-colors > /dev/null 2>&1 &
           for i in $(seq 60); do curl -sf http://localhost:4730/wd/hub/status && break; sleep 1; done
-          pytest test_cases/test_demo_app.py --alluredir=allure-output
+          pytest test_cases/test_mobile.py::TestDemoApp --alluredir=allure-output
       - name: Allure 3 report
         if: always()
         run: npm run report:generate
@@ -214,11 +214,11 @@ jobs:
           name: allure-electron
           path: allure-report-3
 
-  # Only a run of all the platforms is published, a report of one platform is in the artifacts of its run.
+  # A run of one platform is published at an address of its own (report.yml), it does not replace the full report.
   # The online report doesn't wait for iOS, a free Mac can take a long time to get
   report:
     needs: [web-api-db, android, electron]
-    if: ${{ !cancelled() && (inputs.platform || 'All') == 'All' && github.ref == 'refs/heads/master' }}
+    if: ${{ !cancelled() && inputs.platform != 'iOS' && github.ref == 'refs/heads/master' }}
     permissions:
       contents: read
       pages: write
@@ -226,11 +226,12 @@ jobs:
     uses: ./.github/workflows/report.yml
     with:
       site: site
+      platform: ${{ inputs.platform || 'All' }}
 
-  # Publishes the report again, with the iOS results
+  # Publishes the report again, with the iOS results. A run of only iOS is published here
   report-with-ios:
     needs: [report, ios]
-    if: ${{ !cancelled() && (inputs.platform || 'All') == 'All' && github.ref == 'refs/heads/master' }}
+    if: ${{ !cancelled() && contains(fromJSON('["All", "iOS"]'), inputs.platform || 'All') && github.ref == 'refs/heads/master' }}
     permissions:
       contents: read
       pages: write
@@ -238,3 +239,4 @@ jobs:
     uses: ./.github/workflows/report.yml
     with:
       site: site-with-ios
+      platform: ${{ inputs.platform || 'All' }}

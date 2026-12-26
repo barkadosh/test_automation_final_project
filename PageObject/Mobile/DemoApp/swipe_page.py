@@ -3,7 +3,7 @@ from appium.webdriver.common.appiumby import AppiumBy
 
 import utilities.manage_pages.demo_app as page
 from PageObject.base_page import MobileActions
-from PageObject.DemoApp.main_page import DemoMainFlows
+from PageObject.Mobile.DemoApp.main_page import DemoMainFlows
 
 
 class DemoSwipeConstants:

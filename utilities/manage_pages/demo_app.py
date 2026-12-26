@@ -1,10 +1,10 @@
 import test_cases.conftest as conf
 # The modules are imported, and not the classes, because the pages import this module too
-import PageObject.DemoApp.drag_page as drag_page
-import PageObject.DemoApp.forms_page as forms_page
-import PageObject.DemoApp.login_page as login_page
-import PageObject.DemoApp.main_page as main_page
-import PageObject.DemoApp.swipe_page as swipe_page
+import PageObject.Mobile.DemoApp.drag_page as drag_page
+import PageObject.Mobile.DemoApp.forms_page as forms_page
+import PageObject.Mobile.DemoApp.login_page as login_page
+import PageObject.Mobile.DemoApp.main_page as main_page
+import PageObject.Mobile.DemoApp.swipe_page as swipe_page
 from utilities.common_ops import get_data
 
 # Demo app page objects, created by init_demo_app_pages when the driver is ready

@@ -1,6 +1,6 @@
 # Manual tests: WebdriverIO demo app
 
-App version: 2.2.0, Android and iOS. The numbers match the automated tests in `test_demo_app.py`.
+App version: 2.2.0, Android and iOS. The numbers match the automated tests of `TestDemoApp` in `test_mobile.py`.
 
 **Before every test:** the app is installed and open, and the menu at the bottom is displayed
 (Home, Web, Login, Forms, Swipe, Drag, Menu).

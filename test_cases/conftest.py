@@ -111,10 +111,13 @@ def eyes():
 
 ###########################################
 # Function Name: init_mobile_driver
-# Function Description: This function initiate the mobile driver for the tests cases in test_mobile.py module
+# Function Description: This function initiate the mobile driver for TestMortgageCalc in test_mobile.py module,
+# the mortgage calculator has only an Android version
 ###########################################
 @pytest.fixture(scope="class")
 def init_mobile_driver(request):
+    if get_mobile_platform() == 'iOS':
+        pytest.skip('The mortgage calculator has only an Android version')
     edriver = get_mobile_driver()
     globals()['driver'] = EventFiringWebDriver(edriver, EventListener())
     driver = globals()['driver']
@@ -123,10 +126,9 @@ def init_mobile_driver(request):
     globals()['mobile_size'] = driver.get_window_size()
     request.cls.mobile_size = globals()['mobile_size']
     init_mobile_pages()
-    if get_data('Mobile_Device').lower() == 'android':
-        # Imported here because the page imports this module
-        from PageObject.Android.calculator_page import CalculatorFlows
-        CalculatorFlows.close_startup_messages()
+    # Imported here because the page imports this module
+    from PageObject.Mobile.MortgageCalc.calculator_page import CalculatorFlows
+    CalculatorFlows.close_startup_messages()
     yield
     driver.quit()
     globals()['driver'] = None
@@ -134,7 +136,7 @@ def init_mobile_driver(request):
 
 ###########################################
 # Function Name: init_demo_app_driver
-# Function Description: This function initiate the mobile driver for the tests cases in test_demo_app.py module
+# Function Description: This function initiate the mobile driver for TestDemoApp in test_mobile.py module
 ###########################################
 @pytest.fixture(scope="class")
 def init_demo_app_driver(request):
@@ -145,7 +147,7 @@ def init_demo_app_driver(request):
     request.cls.driver = driver
     init_demo_app_pages()
     # Imported here because the page imports this module
-    from PageObject.DemoApp.main_page import DemoMainFlows
+    from PageObject.Mobile.DemoApp.main_page import DemoMainFlows
     DemoMainFlows.wait_until_open()
     yield
     driver.quit()
@@ -228,16 +230,11 @@ def get_web_driver():
 
 ###########################################
 # Function Name: get_mobile_driver
-# Function Description: This function call the mobile driver based on the device type
+# Function Description: This function call the Android driver, with the mortgage calculator,
 # and return it to the init_mobile_driver function
 ###########################################
 def get_mobile_driver():
-    device = get_data('Mobile_Device').lower()
-    if device == 'android':
-        return get_android()
-    if device == 'ios':
-        return get_ios()
-    raise ValueError(f'Unrecognized mobile OS: {device}')
+    return get_android()
 
 
 ###########################################
@@ -358,7 +355,7 @@ def get_android(app='Android_App', package='App_Package', activity='App_Activity
 # Both need an Appium server that runs on a Mac with Xcode
 # Function Parameters: the configuration nodes of the app
 ###########################################
-def get_ios(app='IOS_App', bundle_id='Bundle_ID'):
+def get_ios(app, bundle_id):
     options = XCUITestOptions()
     simulator = get_data('IOS_Simulator')
     if simulator:
@@ -392,7 +389,7 @@ def pytest_exception_interact(node, call, report):
 ###########################################
 # Function Name: pytest_collection_modifyitems
 # Function Description: This function groups the tests in the allure report by platform (parentSuite) and by the tested
-# part (suite), see groupBy in allurerc.mjs. The mobile tests are under Android or iOS, by the device of the run.
+# part (suite), see groupBy in allurerc.mjs. The demo app tests are under Android or iOS, by the device of the run.
 # A new test class that is not in the list is displayed under test_cases.
 # With Platform (AUT_PLATFORM) set, only the tests of that platform run
 ###########################################
@@ -404,7 +401,7 @@ def pytest_collection_modifyitems(config, items):
         'TestWebUsers': ('Web', 'Grafana users'),
         'TestWebDashboard': ('Web', 'Grafana dashboards'),
         'TestDemoApp': (mobile, 'WebdriverIO demo app'),
-        'TestMobile': (mobile, 'Mortgage calculator'),
+        'TestMortgageCalc': ('Android', 'Mortgage calculator'),
         'TestDesktopApp': ('Windows', 'Calculator'),
         'TestElectron': ('Electron', 'ToDo list'),
     }
@@ -436,8 +433,10 @@ def get_mobile_platform():
 ###########################################
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_setup(item):
-    if {'init_mobile_driver', 'init_demo_app_driver'} & set(item.fixturenames):
+    if 'init_demo_app_driver' in item.fixturenames:
         allure.dynamic.parameter('Platform', get_mobile_platform())
+    elif 'init_mobile_driver' in item.fixturenames:
+        allure.dynamic.parameter('Platform', 'Android')
 
 
 ###########################################

@@ -1,5 +1,7 @@
 # Builds one Allure report from the results that the test jobs saved so far, and publishes it to GitHub Pages:
-# https://barkadosh.github.io/test_automation_final_project/
+# https://barkadosh.github.io/test_automation_final_project/ - the last run of all the platforms
+# https://barkadosh.github.io/test_automation_final_project/electron/ - the last run of only Electron. The same for
+# web, android, ios, db and api
 # Needs Settings > Pages > Source: GitHub Actions
 name: Report
 
@@ -10,14 +12,22 @@ on:
         description: A different name for every report of the same run
         type: string
         required: true
+      platform:
+        description: The platform of the run, All or one of them
+        type: string
+        required: true
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # One at a time, two runs that publish together would delete the report of each other
+    concurrency:
+      group: publish-report
+      cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}${{ steps.site.outputs.folder }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,12 +40,45 @@ jobs:
           pattern: results-*
           path: allure-output
           merge-multiple: true
-      - run: npm run report:generate
+      - name: Allure 3 report
+        env:
+          REPORT_NAME: Full Stack Test Automation${{ inputs.platform != 'All' && format(' - {0}', inputs.platform) || '' }}
+        run: |
+          ls allure-output/*-result.json > /dev/null  # Without results, keep the report that is online
+          npm run report:generate
+      # GitHub Pages replaces the whole site every time, so the other reports that are online are added to the new one
+      - id: site
+        name: Add the reports of the other platforms
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          folder=""
+          [ "$PLATFORM" = All ] || folder="${PLATFORM,,}/"
+          for other in "" web/ android/ ios/ db/ api/ electron/; do
+            mkdir -p "site/$other"
+            if [ "$other" = "$folder" ]; then
+              cp allure-report-3/index.html allure-report-3/summary.json "site/$other"
+              continue
+            fi
+            for file in index.html summary.json; do
+              status=$(curl -sS --compressed --retry 3 -o "site/$other$file" -w '%{http_code}' "$SITE_URL$other$file?run=$GITHUB_RUN_ID")
+              if [ "$status" = 404 ]; then
+                rm -f "site/$other$file"  # This platform has no report yet
+              elif [ "$status" != 200 ]; then
+                echo "Could not read $SITE_URL$other$file: $status"; exit 1
+              fi
+            done
+          done
+          find site -type f -size +0
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           name: ${{ inputs.site }}
-          path: allure-report-3
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v5
         with:
           artifact_name: ${{ inputs.site }}
+      - name: Show the link in the summary of the run
+        run: echo "### [Open the Allure report](${{ steps.deployment.outputs.page_url }}${{ steps.site.outputs.folder }})" >> "$GITHUB_STEP_SUMMARY"
