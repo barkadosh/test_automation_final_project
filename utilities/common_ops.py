@@ -6,7 +6,7 @@ import time
 import webbrowser
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import allure
@@ -168,11 +168,13 @@ def get_time_stamp():
 
 ###########################################
 # Function Name: get_current_date
-# Function Description: This function get the current date for test_verify_time in test_mobile
+# Function Description: This function get the current date for test_verify_time in test_mobile. The app saves the UTC
+# date, so between midnight and 02:00 (03:00 in summer) in Israel it is still the previous day.
+# In a time zone behind UTC (America) the app saves the local date, the test doesn't support it
 # Function Return: string - date
 ###########################################
 def get_current_date():
-    return datetime.now().strftime("%d-%m-%Y")
+    return datetime.now(timezone.utc).strftime("%d-%m-%Y")
 
 
 ###########################################

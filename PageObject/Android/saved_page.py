@@ -133,11 +133,6 @@ class SavedFlows:
     @allure.step('Check transaction time')
     def check_trans_time():
         trans_date = page.mobile_save.get_timestamp().text
-        current_hour = int(strftime("%H"))
-        # Fix for a 1-day diversion between 00:00-02:00
-        if 0 <= current_hour <= 2:
-            trans_day = int(trans_date[10:11]) + 1
-            trans_date = trans_date[0:10] + str(trans_day) + trans_date[11:19]
         print(trans_date)
         trans_strftime = page.mobile_save.get_strftime().text
         trans_strftime = trans_strftime[0:16] + trans_strftime[-5:]
