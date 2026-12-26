@@ -3,7 +3,7 @@ from selenium.webdriver.common.by import By
 
 import utilities.manage_pages.web as page
 from PageObject.base_page import UiActions, Verifications
-from utilities.common_ops import get_data, wait_for_element_text
+from utilities.common_ops import get_data, retry_when_stale, wait_for_element_text
 from utilities.enums import For
 
 
@@ -127,11 +127,12 @@ class NewDashboardFlows:
     @allure.step("Add settings and create new panel dashboard")
     def create_dashboard_changed_settings():
         new_page = page.web_dashboards_new_dashboard_page
-        UiActions.click(new_page.get_custom_grid())
-        UiActions.click(new_page.get_new_panel())
-        UiActions.click(new_page.get_configure_panel())
-        UiActions.click(new_page.get_all_visualizations())
-        UiActions.click(new_page.get_time_series())
+        # Grafana draws the dashboard again after each of these clicks, and the next button can be replaced meanwhile
+        retry_when_stale(lambda: UiActions.click(new_page.get_custom_grid()))
+        retry_when_stale(lambda: UiActions.click(new_page.get_new_panel()))
+        retry_when_stale(lambda: UiActions.click(new_page.get_configure_panel()))
+        retry_when_stale(lambda: UiActions.click(new_page.get_all_visualizations()))
+        retry_when_stale(lambda: UiActions.click(new_page.get_time_series()))
         UiActions.replace_text(new_page.get_panel_title(), NewDashboardConstants.PANEL_TITLE)
         UiActions.update_text(new_page.get_panel_description(), NewDashboardConstants.PANEL_DESCRIPTION)
         UiActions.click(new_page.get_panel_links())
@@ -149,8 +150,8 @@ class NewDashboardFlows:
         UiActions.drag_element_by_coordinates(new_page.get_line_width_slider(), NewDashboardConstants.SLIDER_OFFSET, 0)
         UiActions.scroll_to_element(new_page.get_fill_opacity_slider())
         UiActions.drag_element_by_coordinates(new_page.get_fill_opacity_slider(), NewDashboardConstants.SLIDER_OFFSET, 0)
-        UiActions.click(new_page.get_back_to_dashboard())
-        UiActions.click(new_page.get_save_dashboard())
+        retry_when_stale(lambda: UiActions.click(new_page.get_back_to_dashboard()))
+        retry_when_stale(lambda: UiActions.click(new_page.get_save_dashboard()))
         UiActions.replace_text(new_page.get_dashboard_name_field(), NewDashboardConstants.DASHBOARD_NAME)
         UiActions.click(new_page.get_save_new_dashboard())
 
