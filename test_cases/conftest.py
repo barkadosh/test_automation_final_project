@@ -379,6 +379,31 @@ def pytest_exception_interact(node, call, report):
 
 
 ###########################################
+# Function Name: pytest_collection_modifyitems
+# Function Description: This function groups the tests in the allure report by platform (parentSuite) and by the tested
+# part (suite), see groupBy in allurerc.mjs. The mobile tests are under Android or iOS, by the device of the run.
+# A new test class that is not in the list is displayed under test_cases
+###########################################
+def pytest_collection_modifyitems(items):
+    mobile = 'iOS' if get_data('Mobile_Device').lower() == 'ios' else 'Android'
+    groups = {
+        'TestApi': ('API', 'Grafana teams'),
+        'TestWebDB': ('Database', 'Grafana login'),
+        'TestWebUsers': ('Web', 'Grafana users'),
+        'TestWebDashboard': ('Web', 'Grafana dashboards'),
+        'TestDemoApp': (mobile, 'WebdriverIO demo app'),
+        'TestMobile': (mobile, 'Mortgage calculator'),
+        'TestDesktopApp': ('Windows', 'Calculator'),
+        'TestElectron': ('Electron', 'ToDo list'),
+    }
+    for item in items:
+        group = groups.get(item.cls.__name__ if item.cls else None)
+        if group:
+            item.add_marker(pytest.mark.allure_label(group[0], label_type='parentSuite'))
+            item.add_marker(pytest.mark.allure_label(group[1], label_type='suite'))
+
+
+###########################################
 # Function Name: pytest_runtest_call
 # Function Description: This function runs before every test, the API requests of the setup don't belong to the test
 ###########################################

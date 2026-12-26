@@ -122,9 +122,15 @@ jobs:
       - run: pip install -r requirements.txt
       - run: npm ci
       - run: npm install -g appium@4 && appium driver install xcuitest
+      # The tests use this build. If it fails, Appium tries to build it again when the tests start
+      - name: Build WebDriverAgent, Appium's helper app on the iPhone
+        continue-on-error: true
+        timeout-minutes: 15
+        run: appium driver run xcuitest build-wda -- --name="$AUT_IOS_SIMULATOR" --sdk="$AUT_IOS_VERSION"
       - name: Run the demo app tests on an iPhone simulator
+        # By default Appium closes a connection after 10 minutes, starting the iPhone on a slow Mac can take longer
         run: |
-          appium --port 4730 --base-path /wd/hub --log appium.log --log-no-colors > /dev/null 2>&1 &
+          appium --port 4730 --base-path /wd/hub --keep-alive-timeout 1200 --log appium.log --log-no-colors > /dev/null 2>&1 &
           for i in $(seq 60); do curl -sf http://localhost:4730/wd/hub/status && break; sleep 1; done
           pytest test_cases/test_demo_app.py --alluredir=allure-output
       - name: Allure 3 report

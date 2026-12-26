@@ -3,6 +3,13 @@ export default {
   name: "Full Stack Test Automation",
   output: "./allure-report-3",
   plugins: {
-    awesome: { options: { reportLanguage: "en", singleFile: true } },
+    awesome: {
+      options: {
+        reportLanguage: "en",
+        singleFile: true,
+        // The platform and the tested part, conftest.py sets them (pytest_collection_modifyitems)
+        groupBy: ["parentSuite", "suite"],
+      },
+    },
   },
 };
